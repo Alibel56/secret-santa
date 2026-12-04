@@ -1,0 +1,24 @@
+/* ========================================
+   SECRETNIK — MAIN STYLES
+======================================== */
+
+.app-shell {
+    position: relative;
+    min-height: 100vh;
+    overflow-x: clip;
+
+    background:
+        radial-gradient(
+            ellipse at 85% 12%,
+            rgba(120, 60, 83, 0.16),
+            transparent 35%
+        ),
+        radial-gradient(
+            ellipse at 10% 80%,
+            rgba(73, 52, 73, 0.18),
+            transparent 40%
+        ),
+        var(--bg);
+
+    color: var(--text);
+}
