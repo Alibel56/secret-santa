@@ -1,15 +1,22 @@
 package com.practice.user.entity;
 
+import com.practice.auth.entity.Credentials;
+import com.practice.group.entity.Group;
+import com.practice.group.entity.GroupInvitation;
+import com.practice.group.entity.GroupInviteLink;
+import com.practice.group.entity.GroupMember;
 import jakarta.persistence.*;
 import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Data
 @Entity
-@Table(name = "profile", schema = "user")
+@Table(name = "profile")
 public class UserProfile  {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -25,6 +32,42 @@ public class UserProfile  {
 
     private LocalDate birthDate;
 
-    @Column(nullable = false)
+    @OneToOne(mappedBy = "userProfile")
+    private Credentials credentials;
+
+    // группы которыми он владеет
+    @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY)
+    private List<Group> ownedGroups = new ArrayList<>();
+
+    // группы в членстве котором он состоит
+    @OneToMany(mappedBy = "userProfile", fetch = FetchType.LAZY)
+    private List<GroupMember> groupMemberships = new ArrayList<>();
+
+    // от кого он получал приглашения
+    @OneToMany(mappedBy = "invitedUser", fetch = FetchType.LAZY)
+    private List<GroupInvitation> receivedInvitations = new ArrayList<>();
+
+    // кому он отправлял приглашения
+    @OneToMany(mappedBy = "invitedByUser", fetch = FetchType.LAZY)
+    private List<GroupInvitation> sentInvitations = new ArrayList<>();
+
+    // приглашение которые он создал
+    @OneToMany(mappedBy = "createdByUser", fetch = FetchType.LAZY)
+    private List<GroupInviteLink> createdInviteLinks = new ArrayList<>();
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 }

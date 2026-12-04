@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/kino
+    url: jdbc:postgresql://localhost:5432/secret-santa
     username: postgres
     password: password
     driver-class-name: org.postgresql.Driver

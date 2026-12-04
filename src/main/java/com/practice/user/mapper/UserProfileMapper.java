@@ -8,9 +8,16 @@ import org.mapstruct.*;
 
 @Mapper(componentModel = "spring")
 public interface UserProfileMapper {
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "avatar_url", ignore = true)
     @Mapping(target = "birthDate", ignore = true)
+    @Mapping(target = "credentials", ignore = true)
+    @Mapping(target = "ownedGroups", ignore = true)
+    @Mapping(target = "groupMemberships", ignore = true)
+    @Mapping(target = "receivedInvitations", ignore = true)
+    @Mapping(target = "sentInvitations", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     UserProfile toEntity(CreateUserRequest request);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)

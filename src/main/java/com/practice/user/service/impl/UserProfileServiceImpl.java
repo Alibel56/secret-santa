@@ -20,9 +20,9 @@ public class UserProfileServiceImpl implements UserProfileService {
     private final UserProfileMapper userProfileMapper;
 
     @Override
-    public void createUserProfile(CreateUserRequest request) {
+    public UserProfile createUserProfile(CreateUserRequest request) {
         UserProfile userProfile = userProfileMapper.toEntity(request);
-        userProfileRepository.save(userProfile);
+        return userProfileRepository.save(userProfile);
     }
 
     @Override

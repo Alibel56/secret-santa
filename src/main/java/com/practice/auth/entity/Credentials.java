@@ -1,5 +1,6 @@
 package com.practice.auth.entity;
 
+import com.practice.user.entity.UserProfile;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -8,7 +9,7 @@ import java.util.UUID;
 
 @Data
 @Entity
-@Table(name = "credentials", schema = "auth")
+@Table(name = "credentials")
 public class Credentials {
 
     @Id
@@ -19,8 +20,13 @@ public class Credentials {
     @Column(name = "role", nullable = false)
     private Role role;
 
-    @Column(nullable = false, unique = true)
-    private UUID userId;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "user_id",
+            nullable = false,
+            unique = true
+    )
+    private UserProfile userProfile;
 
     @Column(nullable = false, unique = true)
     private String email;
@@ -29,8 +35,13 @@ public class Credentials {
     private String passwordHash;
 
     @Column(nullable = false)
-    private boolean isVerified;
+    private boolean verified;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = LocalDateTime.now();
+    }
 }

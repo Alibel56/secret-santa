@@ -1,5 +1,6 @@
 package com.practice.auth.service.impl;
 
+import com.practice.auth.mapper.CredentialsMapper;
 import com.practice.user.dto.request.CreateUserRequest;
 import com.practice.auth.dto.request.LoginRequest;
 import com.practice.auth.dto.request.RefreshTokenRequest;
@@ -11,6 +12,7 @@ import com.practice.auth.entity.Role;
 import com.practice.auth.repository.CredentialsRepository;
 import com.practice.auth.security.jwt.JwtService;
 import com.practice.auth.service.AuthUserService;
+import com.practice.user.entity.UserProfile;
 import com.practice.user.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.crossstore.ChangeSetPersister;
@@ -20,15 +22,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.AuthenticationException;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthUserService {
-    private final UserProfileService userClient;
+    private final UserProfileService userProfileService;
     private final CredentialsRepository credentialsRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final CredentialsMapper credentialsMapper;
 
     @Override
     public JwtAuthenticationResponse signIn(LoginRequest request) throws AuthenticationException {
@@ -48,30 +50,34 @@ public class AuthServiceImpl implements AuthUserService {
 
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
+
         if (credentialsRepository.existsByEmail(request.email())) {
             throw new RuntimeException("Email already exists");
         }
-        UUID userId = UUID.randomUUID();
-
-        Credentials credentials = new Credentials();
-        credentials.setUserId(userId);
-        credentials.setEmail(request.email());
-        credentials.setPasswordHash(
-                passwordEncoder.encode(request.password())
-        );
-        credentials.setRole(Role.PLAYER);
-        credentialsRepository.save(credentials);
 
         CreateUserRequest createUserRequest = CreateUserRequest.builder()
-                .id(userId)
                 .firstName(request.firstName())
                 .lastName(request.lastName())
                 .build();
+        UserProfile user = userProfileService.createUserProfile(createUserRequest);
 
-        userClient.createUserProfile(createUserRequest);
+        String passwordHash = passwordEncoder.encode(request.password());
+
+        Credentials credentials = credentialsMapper.toEntity(
+                request,
+                passwordHash,
+                user
+        );
+
+        user.assignCredentials(credentials);
+        credentialsRepository.save(credentials);
 
         String token = jwtService.generateAuthToken(request.email()).token();
-        return RegisterResponse.builder().userId(userId).accessToken(token).build();
+
+        return RegisterResponse.builder()
+                .userId(user.getId())
+                .accessToken(token)
+                .build();
     }
 
     private Credentials findByCredentials(LoginRequest request) throws AuthenticationException {

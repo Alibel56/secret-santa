@@ -6,7 +6,6 @@ import java.util.UUID;
 
 @Builder
 public record CreateUserRequest(
-        UUID id,
         String firstName,
         String lastName
 ) {}
