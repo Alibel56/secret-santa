@@ -1,6 +1,7 @@
 package com.practice.wishlist.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.user.entity.UserProfile;
 import com.practice.wishlist.dto.request.UnwantedObjectCreateRequest;
 import com.practice.wishlist.dto.request.UnwantedObjectUpdateRequest;
@@ -84,7 +85,7 @@ public class UnwantedObjectServiceImpl implements UnwantedObjectService {
 
     private UnwantedObject getUserUnwantedObject(UUID id, UUID userId) {
         return unwantedObjectRepository.findByIdAndUser_Id(id, userId)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Unwanted object not found"
                 ));
     }

@@ -10,6 +10,7 @@ import com.practice.chat.mapper.ChatMapper;
 import com.practice.chat.repository.ChatConversationRepository;
 import com.practice.chat.repository.ChatMessageRepository;
 import com.practice.chat.service.ChatService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
 import com.practice.notification.event.NewChatMessageEvent;
@@ -42,7 +43,7 @@ public class ChatServiceImpl implements ChatService {
 
         ChatConversation conversation = chatConversationRepository
                 .findByDrawAssignment_Id(drawAssignmentId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Chat conversation not found"
                 ));
 
@@ -109,7 +110,7 @@ public class ChatServiceImpl implements ChatService {
     private ChatConversation findConversationById(UUID conversationId) {
 
         return chatConversationRepository.findById(conversationId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Chat conversation not found"
                 ));
     }

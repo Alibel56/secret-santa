@@ -1,6 +1,7 @@
 package com.practice.wishlist.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.group.entity.Group;
 import com.practice.group.entity.GroupMember;
 import com.practice.user.entity.UserProfile;
@@ -49,7 +50,7 @@ public class WishlistServiceImpl implements WishlistService {
                 return wishListMapper.toResponse(wishlist);
             }
         }
-        throw new RuntimeException("Wishlist not found");
+        throw new ResourceNotFoundException("Wishlist not found");
     }
 
     @Override
@@ -59,7 +60,7 @@ public class WishlistServiceImpl implements WishlistService {
         Wishlist wishlist = currentUser.getWishlists().stream()
                 .filter(item -> item.getId().equals(wishlistId))
                 .findFirst()
-                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Wishlist not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Wishlist not found"));
         wishlistRepository.delete(wishlist);
     }
 
@@ -69,6 +70,6 @@ public class WishlistServiceImpl implements WishlistService {
                 return member.getGroup();
             }
         }
-        throw new RuntimeException("Group not found");
+        throw new ResourceNotFoundException("Group not found");
     }
 }

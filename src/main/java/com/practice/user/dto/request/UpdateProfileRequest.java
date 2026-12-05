@@ -9,6 +9,5 @@ public record UpdateProfileRequest(
         String firstName,
         String lastName,
         String avatar_url,
-        LocalDate birthDate,
-        String bio
+        LocalDate birthDate
 ) {}

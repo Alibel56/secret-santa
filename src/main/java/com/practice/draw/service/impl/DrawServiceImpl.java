@@ -3,6 +3,7 @@ package com.practice.draw.service.impl;
 
 import com.practice.chat.entity.ChatConversation;
 import com.practice.chat.repository.ChatConversationRepository;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.draw.algorithm.DrawAlgorithm;
 import com.practice.draw.dto.request.DrawCreateRequest;
 import com.practice.draw.dto.response.DrawAssignmentResponse;
@@ -244,7 +245,7 @@ public class DrawServiceImpl implements DrawService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         DrawAssignment assignment = drawAssignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Draw assignment not found: " + assignmentId
                 ));
 
@@ -272,7 +273,7 @@ public class DrawServiceImpl implements DrawService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         DrawAssignment assignment = drawAssignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Draw assignment not found: " + assignmentId
                 ));
 
@@ -302,7 +303,7 @@ public class DrawServiceImpl implements DrawService {
 
         Draw draw = drawRepository
                 .findByIdAndGroup_Owner_Id(drawId, currentUser.getId())
-                .orElseThrow(() -> new EntityNotFoundException(
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Draw not found: " + drawId
                 ));
 

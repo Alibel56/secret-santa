@@ -1,5 +1,6 @@
 package com.practice.wishlist.service.impl;
 
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.wishlist.dto.request.ProductMetadata;
 import com.practice.wishlist.integration.marketplace.MarketplaceProvider;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,7 @@ public class ProductMetadataServiceImpl implements ProductMetadataService {
                 .filter(p -> p.supports(url))
                 .findFirst()
                 .orElseThrow(() ->
-                        new RuntimeException(
+                        new ResourceNotFoundException(
                                 "Unsupported marketplace URL"
                         )
                 );

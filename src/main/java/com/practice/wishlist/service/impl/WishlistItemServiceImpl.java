@@ -1,6 +1,7 @@
 package com.practice.wishlist.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.user.entity.UserProfile;
 import com.practice.wishlist.dto.request.ProductMetadata;
 import com.practice.wishlist.dto.request.WishlistItemRequest;
@@ -50,7 +51,7 @@ public class WishlistItemServiceImpl implements WishlistItemService {
             }
         }
 
-        throw new RuntimeException("Wishlist not found");
+        throw new ResourceNotFoundException("Wishlist not found");
     }
 
     @Override
@@ -74,7 +75,7 @@ public class WishlistItemServiceImpl implements WishlistItemService {
                 }
             }
         }
-        throw new RuntimeException("item not found");
+        throw new ResourceNotFoundException("item not found");
     }
 
     @Override
@@ -84,7 +85,7 @@ public class WishlistItemServiceImpl implements WishlistItemService {
                 .flatMap(wishlist -> wishlist.getItems().stream())
                 .filter(candidate -> candidate.getId().equals(id))
                 .findFirst()
-                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Wishlist item not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Wishlist item not found"));
         wishlistItemRepository.delete(item);
     }
 }

@@ -42,7 +42,10 @@ public class UserProfile  {
 
     private LocalDate birthDate;
 
-    @OneToOne(mappedBy = "userProfile")
+    @OneToOne(
+            mappedBy = "userProfile",
+            cascade = CascadeType.REMOVE,
+            orphanRemoval = true)
     private Credentials credentials;
 
     // группы которыми он владеет

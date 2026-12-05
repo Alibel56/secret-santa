@@ -1,6 +1,7 @@
 package com.practice.user.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.user.dto.request.CreateUserRequest;
 import com.practice.user.dto.request.UpdateProfileRequest;
 import com.practice.user.dto.response.ProfileReadResponse;
@@ -30,7 +31,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     public void updateUserProfile(UpdateProfileRequest request) {
         UserProfile profile = userProfileRepository.findById(currentUserService.getCurrentUser().getId()).
-                orElseThrow(() -> new RuntimeException("UserProfile Not Found"));
+                orElseThrow(() -> new ResourceNotFoundException("UserProfile Not Found"));
 
         userProfileMapper.updateEntity(request, profile);
         userProfileRepository.save(profile);
@@ -44,7 +45,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     @Override
     public ProfileReadResponse findProfileById(UUID id) {
         UserProfile profile = userProfileRepository.findById(id).
-                orElseThrow(() -> new RuntimeException("UserProfile Not Found"));
+                orElseThrow(() -> new ResourceNotFoundException("UserProfile Not Found"));
 
         return userProfileMapper.toResponse(profile);
     }

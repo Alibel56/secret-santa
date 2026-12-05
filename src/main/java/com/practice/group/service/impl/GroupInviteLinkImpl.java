@@ -1,6 +1,7 @@
 package com.practice.group.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.group.dto.response.GroupInviteLinkReadResponse;
 import com.practice.group.entity.Group;
 import com.practice.group.entity.GroupInviteLink;
@@ -41,7 +42,7 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can manage invite links");
@@ -67,13 +68,13 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can view invite links");
         }
         GroupInviteLink link = groupInviteLinkRepository.findByGroup(group)
-                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Invite link not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Invite link not found"));
         return groupInviteLinkMapper.toResponse(link);
     }
 
@@ -88,26 +89,26 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         if (token.isPresent()) {
             inviteLink = groupInviteLinkRepository
                     .findByToken(token.get())
-                    .orElseThrow(() -> new RuntimeException("Invite link not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Invite link not found"));
         }
         else {
             inviteLink = groupInviteLinkRepository
                     .findByCode(code.get())
-                    .orElseThrow(() -> new RuntimeException("Invite code not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Invite code not found"));
         }
 
 
         if (isMember(currentUser, inviteLink)) {
-            throw new RuntimeException("You are already a member");
+            throw new ResourceNotFoundException("You are already a member");
         }
 
         if (!inviteLink.isActive()) {
-            throw new RuntimeException("Invite link is inactive");
+            throw new ResourceNotFoundException("Invite link is inactive");
         }
 
         if (inviteLink.getExpiresAt() != null &&
                 inviteLink.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Invite link expired");
+            throw new ResourceNotFoundException("Invite link expired");
         }
 
         if (inviteLink.getMaxUses() != null &&

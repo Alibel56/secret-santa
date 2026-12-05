@@ -1,6 +1,7 @@
 package com.practice.group.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.group.dto.request.GroupCreateRequest;
 import com.practice.group.dto.request.GroupUpdateRequest;
 import com.practice.group.dto.response.GroupReadResponse;
@@ -52,7 +53,7 @@ public class GroupServiceImpl implements GroupService {
     public void deleteGroup(UUID groupId){
         UserProfile currentUser = currentUserService.getCurrentUser();
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can delete the group");
@@ -64,10 +65,13 @@ public class GroupServiceImpl implements GroupService {
     public void updateGroup(UUID groupId, GroupUpdateRequest request) {
         UserProfile currentUser = currentUserService.getCurrentUser();
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can update the group");
+        }
+        if (group.getMembers().stream().noneMatch(member -> member.getUserProfile().getId().equals(request.owner_id()))) {
+            throw new ResourceNotFoundException("new owner not found");
         }
         groupMapper.updateEntity(request, group);
         groupRepository.save(group);
@@ -77,7 +81,8 @@ public class GroupServiceImpl implements GroupService {
     public List<GroupReadResponse> findMyGroups() {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        return groupRepository.findAllVisibleToUser(currentUser).stream()
+        return currentUser.getGroupMemberships().stream()
+                .map(GroupMember::getGroup)
                 .map(groupMapper::toResponse)
                 .collect(Collectors.toList());
     }

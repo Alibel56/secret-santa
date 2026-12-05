@@ -1,11 +1,11 @@
 package com.practice.group.dto.request;
 
-import com.practice.user.entity.UserProfile;
 import lombok.Builder;
+
+import java.util.UUID;
 
 @Builder
 public record GroupUpdateRequest(
         String name,
-        String description,
-        UserProfile owner
+        UUID owner_id
 ) {}

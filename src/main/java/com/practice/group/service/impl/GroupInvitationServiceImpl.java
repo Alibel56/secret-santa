@@ -1,6 +1,7 @@
 package com.practice.group.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.group.dto.response.GroupInvitationReadResponse;
 import com.practice.group.entity.*;
 import com.practice.group.mapper.GroupInvitationMapper;
@@ -36,10 +37,10 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("Group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Group not found"));
 
         UserProfile invitedUser = userProfileRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can invite users");
@@ -114,20 +115,20 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("Group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Group not found"));
 
         for (GroupInvitation groupInvitation : group.getInvitations()) {
             if (groupInvitation.getInvitedUser().getId().equals(currentUser.getId())
                     && groupInvitation.getStatus() == InvitationStatus.PENDING) {
                 if (groupInvitation.getExpiresAt() != null
                         && groupInvitation.getExpiresAt().isBefore(LocalDateTime.now())) {
-                    throw new IllegalStateException("Invitation has expired");
+                    throw new ResourceNotFoundException("Invitation has expired");
                 }
                 groupInvitation.setStatus(status);
                 groupInvitation.setRespondedAt(LocalDateTime.now());
                 return groupInvitation;
             }
         }
-        throw new RuntimeException("You don't have permission to do that");
+        throw new ResourceNotFoundException("You don't have permission to do that");
     }
 }

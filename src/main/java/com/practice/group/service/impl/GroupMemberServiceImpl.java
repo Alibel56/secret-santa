@@ -1,6 +1,7 @@
 package com.practice.group.service.impl;
 
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.group.dto.response.GroupMemberReadResponse;
 import com.practice.group.entity.Group;
 import com.practice.group.entity.GroupMember;
@@ -32,12 +33,12 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         List<GroupMember> members = group.getMembers();
 
         if (!isInGroup(members, currentUser)) {
-            throw new RuntimeException("user is not in group");
+            throw new ResourceNotFoundException("user is not in group");
         }
 
         return members.stream()
@@ -50,10 +51,10 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         GroupMember member = groupMemberRepository.findById(memberId)
-                .orElseThrow(() -> new RuntimeException("member not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("member not found"));
 
         Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new RuntimeException("group not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can remove members");
