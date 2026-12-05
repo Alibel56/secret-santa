@@ -13,7 +13,7 @@ import java.util.UUID;
 public class GroupInvitation {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     // в какую группу приглашение

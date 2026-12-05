@@ -12,6 +12,8 @@ import com.practice.chat.repository.ChatMessageRepository;
 import com.practice.chat.service.ChatService;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.notification.event.NewChatMessageEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -33,6 +35,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatMapper chatMapper;
     private final CurrentUserService currentUserService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public ChatConversationReadResponse findConversation(UUID drawAssignmentId) {
@@ -92,6 +95,13 @@ public class ChatServiceImpl implements ChatService {
         ChatMessage savedMessage = chatMessageRepository.save(message);
 
         conversation.setUpdatedAt(LocalDateTime.now());
+
+        UserProfile recipient = conversation.getDrawAssignment().getGiver().getId().equals(currentUser.getId())
+                ? conversation.getDrawAssignment().getReceiver()
+                : conversation.getDrawAssignment().getGiver();
+        if (recipient.getCredentials() != null && recipient.getCredentials().getEmail() != null) {
+            eventPublisher.publishEvent(new NewChatMessageEvent(recipient.getCredentials().getEmail()));
+        }
 
         return chatMapper.toMessageResponse(savedMessage);
     }

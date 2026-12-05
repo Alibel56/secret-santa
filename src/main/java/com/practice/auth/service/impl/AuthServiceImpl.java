@@ -41,7 +41,7 @@ public class AuthServiceImpl implements AuthUserService {
     @Override
     public JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws Exception {
         String refreshToken = request.refreshToken();
-        if (refreshToken != null && jwtService.validateJwtToken(refreshToken)) {
+        if (refreshToken != null && jwtService.validateRefreshToken(refreshToken)) {
             Credentials credentials = findByEmail(jwtService.getEmailFromToken(refreshToken));
             return jwtService.refreshBaseToken(credentials.getEmail(),  refreshToken);
         }
@@ -52,7 +52,7 @@ public class AuthServiceImpl implements AuthUserService {
     public RegisterResponse register(RegisterRequest request) {
 
         if (credentialsRepository.existsByEmail(request.email())) {
-            throw new RuntimeException("Email already exists");
+            throw new IllegalStateException("Email already exists");
         }
 
         CreateUserRequest createUserRequest = CreateUserRequest.builder()
@@ -69,7 +69,7 @@ public class AuthServiceImpl implements AuthUserService {
                 user
         );
 
-        user.assignCredentials(credentials);
+        user.setCredentials(credentials);
         credentialsRepository.save(credentials);
 
         String token = jwtService.generateAuthToken(request.email()).token();

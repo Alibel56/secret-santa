@@ -21,6 +21,16 @@ public interface GroupMapper {
     GroupReadResponse toResponse(Group group);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "owner", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "members", ignore = true)
+    @Mapping(target = "invitations", ignore = true)
+    @Mapping(target = "inviteLinks", ignore = true)
+    @Mapping(target = "draws", ignore = true)
+    @Mapping(target = "wishlists", ignore = true)
+    @Mapping(target = "notificationLogs", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     void updateEntity(
             GroupUpdateRequest request,
             @MappingTarget Group profile

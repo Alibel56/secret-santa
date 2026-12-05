@@ -8,4 +8,5 @@ import java.util.UUID;
 
 @Repository
 public interface GroupMemberRepository extends JpaRepository<GroupMember, UUID> {
+    boolean existsByGroup_IdAndUserProfile_Id(UUID groupId, UUID userId);
 }

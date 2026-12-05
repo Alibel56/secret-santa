@@ -15,14 +15,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.practice.auth.service.AuthUserService;
 
-import javax.naming.AuthenticationException;
 
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/auth")
 public class AuthController{
 
-    public final AuthUserService authService;
+    private final AuthUserService authService;
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(
@@ -37,21 +36,14 @@ public class AuthController{
     }
 
     @PostMapping("/login")
-    public ResponseEntity<JwtAuthenticationResponse> login(@RequestBody LoginRequest request){
-        try {
-            JwtAuthenticationResponse response = authService.signIn(request);
-            return ResponseEntity.ok(response);
-        } catch (AuthenticationException e) {
-            throw new RuntimeException("Authentication Failed" + e.getMessage());
-        }
+    public ResponseEntity<JwtAuthenticationResponse> login(
+            @RequestBody @Valid LoginRequest request) throws javax.naming.AuthenticationException {
+        return ResponseEntity.ok(authService.signIn(request));
     }
 
     @PostMapping("/refresh")
-    public JwtAuthenticationResponse refreshToken(@RequestBody RefreshTokenRequest request){
-        try {
-            return authService.refreshToken(request);
-        } catch (Exception e) {
-            throw new RuntimeException("Refresh Token Failed" + e.getMessage());
-        }
+    public JwtAuthenticationResponse refreshToken(
+            @RequestBody @Valid RefreshTokenRequest request) throws Exception {
+        return authService.refreshToken(request);
     }
 }

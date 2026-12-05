@@ -11,6 +11,7 @@ import com.practice.group.service.GroupMemberService;
 import com.practice.user.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class GroupMemberServiceImpl implements GroupMemberService {
 
     private final GroupRepository groupRepository;
@@ -53,14 +55,16 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("group not found"));
 
-        if(group.getOwner().equals(currentUser)) {
-            if(member.getGroup().equals(group)) {
-                groupMemberRepository.delete(member);
-            }
-            throw new RuntimeException("user is not in group");
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can remove members");
         }
-
-        throw new RuntimeException("you are not owner of this group");
+        if (!member.getGroup().getId().equals(groupId)) {
+            throw new IllegalArgumentException("Member does not belong to this group");
+        }
+        if (member.getUserProfile().getId().equals(group.getOwner().getId())) {
+            throw new IllegalArgumentException("Group owner cannot be removed");
+        }
+        groupMemberRepository.delete(member);
     }
 
     public boolean isInGroup(List<GroupMember> members , UserProfile member) {

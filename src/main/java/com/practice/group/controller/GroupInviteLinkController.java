@@ -31,7 +31,7 @@ public class GroupInviteLinkController {
         return groupInviteLinkService.getInviteLink(groupId);
     }
 
-    @PostMapping("/join")
+    @PostMapping("/join/token")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void joinByInviteLink(
             @RequestParam String token
@@ -39,7 +39,7 @@ public class GroupInviteLinkController {
         groupInviteLinkService.joinByInviteLink(Optional.of(token), Optional.empty());
     }
 
-    @PostMapping("/join")
+    @PostMapping("/join/code")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void joinByInviteСode(
             @RequestParam Integer code

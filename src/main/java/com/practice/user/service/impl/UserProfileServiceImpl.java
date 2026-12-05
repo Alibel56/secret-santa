@@ -1,5 +1,6 @@
 package com.practice.user.service.impl;
 
+import com.practice.auth.service.impl.CurrentUserService;
 import com.practice.user.dto.request.CreateUserRequest;
 import com.practice.user.dto.request.UpdateProfileRequest;
 import com.practice.user.dto.response.ProfileReadResponse;
@@ -18,6 +19,7 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private final UserProfileRepository userProfileRepository;
     private final UserProfileMapper userProfileMapper;
+    private final CurrentUserService currentUserService;
 
     @Override
     public UserProfile createUserProfile(CreateUserRequest request) {
@@ -26,8 +28,8 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     @Override
-    public void updateUserProfile(UUID id, UpdateProfileRequest request) {
-        UserProfile profile = userProfileRepository.findById(id).
+    public void updateUserProfile(UpdateProfileRequest request) {
+        UserProfile profile = userProfileRepository.findById(currentUserService.getCurrentUser().getId()).
                 orElseThrow(() -> new RuntimeException("UserProfile Not Found"));
 
         userProfileMapper.updateEntity(request, profile);
@@ -35,8 +37,8 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     @Override
-    public void deleteUserProfile(UUID id) {
-        userProfileRepository.deleteById(id);
+    public void deleteUserProfile() {
+        userProfileRepository.deleteById(currentUserService.getCurrentUser().getId());
     }
 
     @Override

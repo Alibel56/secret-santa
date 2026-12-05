@@ -12,11 +12,13 @@ import com.practice.wishlist.repository.WishlistRepository;
 import com.practice.wishlist.service.WishlistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class WishlistServiceImpl implements WishlistService {
 
     private final WishlistRepository wishlistRepository;
@@ -54,12 +56,11 @@ public class WishlistServiceImpl implements WishlistService {
     public void deleteWishlist(UUID wishlistId) {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        for (Wishlist wishlist: currentUser.getWishlists()){
-            if (wishlist.getId().equals(wishlistId)) {
-                wishlistRepository.delete(wishlist);
-            }
-        }
-        throw new RuntimeException("Wishlist not found");
+        Wishlist wishlist = currentUser.getWishlists().stream()
+                .filter(item -> item.getId().equals(wishlistId))
+                .findFirst()
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Wishlist not found"));
+        wishlistRepository.delete(wishlist);
     }
 
     public Group findGroupById(UserProfile currentUser, UUID groupId) {

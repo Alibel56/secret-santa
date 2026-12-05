@@ -14,6 +14,7 @@ import com.practice.group.service.GroupInviteLinkService;
 import com.practice.user.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class GroupInviteLinkImpl implements GroupInviteLinkService {
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -40,6 +42,10 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
 
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("group not found"));
+
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can manage invite links");
+        }
 
         GroupInviteLink groupInviteLink = new GroupInviteLink();
         groupInviteLink.setGroup(group);
@@ -63,28 +69,28 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("group not found"));
 
-        GroupInviteLink link = groupInviteLinkRepository.findByGroup(group)
-                .orElseThrow(() -> new RuntimeException("group not found"));
-
-
-        if (link.getCreatedByUser().equals(currentUser)) {
-            return groupInviteLinkMapper.toResponse(link);
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can view invite links");
         }
-        return createInviteLink(groupId);
+        GroupInviteLink link = groupInviteLinkRepository.findByGroup(group)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Invite link not found"));
+        return groupInviteLinkMapper.toResponse(link);
     }
 
     @Override
     public void joinByInviteLink(Optional<String> token, Optional<Integer> code) {
         UserProfile currentUser = currentUserService.getCurrentUser();
-        GroupInviteLink inviteLink = new GroupInviteLink();
-
+        if (token.isPresent() == code.isPresent()) {
+            throw new IllegalArgumentException("Provide exactly one of token or code");
+        }
+        GroupInviteLink inviteLink;
 
         if (token.isPresent()) {
             inviteLink = groupInviteLinkRepository
                     .findByToken(token.get())
                     .orElseThrow(() -> new RuntimeException("Invite link not found"));
         }
-        if (code.isPresent()){
+        else {
             inviteLink = groupInviteLinkRepository
                     .findByCode(code.get())
                     .orElseThrow(() -> new RuntimeException("Invite code not found"));
@@ -111,7 +117,7 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
 
         GroupMember member = new GroupMember();
         member.setGroup(inviteLink.getGroup());
-        member.setUserProfile(currentUserService.getCurrentUser());
+        member.setUserProfile(currentUser);
         member.setRole(GroupRole.PLAYER);
         member.setJoinedAt(LocalDateTime.now());
 

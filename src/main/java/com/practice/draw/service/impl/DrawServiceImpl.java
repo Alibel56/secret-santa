@@ -21,6 +21,8 @@ import com.practice.group.entity.Group;
 import com.practice.group.repository.GroupRepository;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.notification.event.DrawCompletedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +51,7 @@ public class DrawServiceImpl implements DrawService {
     private final DrawMapper drawMapper;
 
     private final ChatConversationRepository chatConversationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public DrawReadResponse createDraw(DrawCreateRequest request) {
@@ -76,8 +79,21 @@ public class DrawServiceImpl implements DrawService {
         draw.setCreator(currentUser);
         draw.setCreatedAt(now);
 
+        Map<UUID, java.util.Set<UUID>> exclusions = new LinkedHashMap<>();
+        java.util.Set<UUID> participantIds = participants.stream()
+                .map(UserProfile::getId).collect(java.util.stream.Collectors.toSet());
+        if (request.getExclusions() != null) {
+            for (var exclusion : request.getExclusions()) {
+                if (!participantIds.contains(exclusion.getGiverId())
+                        || !participantIds.contains(exclusion.getReceiverId())) {
+                    throw new IllegalArgumentException("Draw exclusions must reference group participants");
+                }
+                exclusions.computeIfAbsent(exclusion.getGiverId(), ignored -> new java.util.HashSet<>())
+                        .add(exclusion.getReceiverId());
+            }
+        }
         List<DrawAlgorithm.AssignmentPair> pairs =
-                drawAlgorithm.generate(participants);
+                drawAlgorithm.generate(participants, exclusions);
 
         List<DrawAssignment> assignments = new ArrayList<>();
 
@@ -114,6 +130,11 @@ public class DrawServiceImpl implements DrawService {
                 .toList();
 
         chatConversationRepository.saveAll(conversations);
+
+        participants.stream()
+                .filter(user -> user.getCredentials() != null && user.getCredentials().getEmail() != null)
+                .forEach(user -> eventPublisher.publishEvent(
+                        new DrawCompletedEvent(user.getCredentials().getEmail())));
 
         return drawMapper.toReadResponse(savedDraw);
     }
@@ -164,6 +185,13 @@ public class DrawServiceImpl implements DrawService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Draw not found"
                 ));
+
+        boolean participant = draw.getGroup().getOwner().getId().equals(currentUser.getId())
+                || draw.getGroup().getMembers().stream()
+                .anyMatch(member -> member.getUserProfile().getId().equals(currentUser.getId()));
+        if (!participant) {
+            throw new AccessDeniedException("You are not a participant of this draw");
+        }
 
         if (draw.getStatus() != DrawStatus.COMPLETED) {
             throw new IllegalStateException(

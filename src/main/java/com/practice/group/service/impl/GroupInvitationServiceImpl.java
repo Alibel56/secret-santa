@@ -12,6 +12,7 @@ import com.practice.user.entity.UserProfile;
 import com.practice.user.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class GroupInvitationServiceImpl implements GroupInvitationService {
 
     private final GroupInvitationRepository groupInvitationRepository;
@@ -38,6 +40,16 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
 
         UserProfile invitedUser = userProfileRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can invite users");
+        }
+        if (groupMemberRepository.existsByGroup_IdAndUserProfile_Id(groupId, userId)) {
+            throw new IllegalArgumentException("User is already a group member");
+        }
+        boolean pendingExists = groupInvitationRepository.existsByGroup_IdAndInvitedUser_IdAndStatus(
+                groupId, userId, InvitationStatus.PENDING);
+        if (pendingExists) throw new IllegalArgumentException("Pending invitation already exists");
 
         GroupInvitation groupInvitation = new GroupInvitation();
         groupInvitation.setGroup(group);
@@ -75,6 +87,10 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
     @Override
     public void approveInvite(UUID groupId) {
         GroupInvitation groupInvitation = changeStatus(groupId, InvitationStatus.APPROVED);
+        if (groupMemberRepository.existsByGroup_IdAndUserProfile_Id(
+                groupInvitation.getGroup().getId(), groupInvitation.getInvitedUser().getId())) {
+            throw new IllegalStateException("User is already a member of this group");
+        }
 
         GroupMember groupMember = new GroupMember();
         groupMember.setGroup(groupInvitation.getGroup());
@@ -101,12 +117,15 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
                 .orElseThrow(() -> new RuntimeException("Group not found"));
 
         for (GroupInvitation groupInvitation : group.getInvitations()) {
-            if (groupInvitation.getExpiresAt().isBefore(LocalDateTime.now())) {
-                if (groupInvitation.getInvitedUser().getId().equals(currentUser.getId())) {
-                    groupInvitation.setStatus(status);
-                    groupInvitation.setRespondedAt(LocalDateTime.now());
-                    return groupInvitation;
+            if (groupInvitation.getInvitedUser().getId().equals(currentUser.getId())
+                    && groupInvitation.getStatus() == InvitationStatus.PENDING) {
+                if (groupInvitation.getExpiresAt() != null
+                        && groupInvitation.getExpiresAt().isBefore(LocalDateTime.now())) {
+                    throw new IllegalStateException("Invitation has expired");
                 }
+                groupInvitation.setStatus(status);
+                groupInvitation.setRespondedAt(LocalDateTime.now());
+                return groupInvitation;
             }
         }
         throw new RuntimeException("You don't have permission to do that");

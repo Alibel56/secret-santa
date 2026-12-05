@@ -20,20 +20,18 @@ public class UserController {
     private final UserProfileService userService;
 
 
-    @PatchMapping("/profile/{userId}")
+    @PatchMapping("/profile")
     public ResponseEntity<HttpStatus> updateUserProfile(
-            @PathVariable UUID userId,
             @Valid @RequestBody UpdateProfileRequest request
     ){
-        userService.updateUserProfile(userId, request);
+        userService.updateUserProfile(request);
         return ResponseEntity.ok().build();
     }
 
-    @DeleteMapping("/profile/{userId}")
+    @DeleteMapping("/profile")
     public ResponseEntity<HttpStatus> deleteUserProfile(
-            @PathVariable UUID userId
     ){
-        userService.deleteUserProfile(userId);
+        userService.deleteUserProfile();
         return ResponseEntity.ok().build();
     }
 

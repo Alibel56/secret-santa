@@ -12,11 +12,13 @@ import com.practice.wishlist.repository.WishlistItemRepository;
 import com.practice.wishlist.service.WishlistItemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class WishlistItemServiceImpl implements WishlistItemService {
 
     private final WishlistItemRepository wishlistItemRepository;
@@ -42,8 +44,6 @@ public class WishlistItemServiceImpl implements WishlistItemService {
                 wishlistItem.setCurrency(metadata.currency());
 
                 wishlist.getItems().add(wishlistItem);
-                userProfile.getWishlists().add(wishlist);
-
                 wishlistItemRepository.save(wishlistItem);
 
                 return wishlistItemMapper.toResponse(wishlistItem);
@@ -80,13 +80,11 @@ public class WishlistItemServiceImpl implements WishlistItemService {
     @Override
     public void deleteItem(UUID id) {
         UserProfile userProfile = currentUserService.getCurrentUser();
-        for (Wishlist wishlist: userProfile.getWishlists()){
-            for(WishlistItem item: wishlist.getItems()){
-                if(item.getId().equals(id)){
-                    wishlistItemRepository.delete(item);
-                }
-            }
-        }
-        throw new RuntimeException("item not found");
+        WishlistItem item = userProfile.getWishlists().stream()
+                .flatMap(wishlist -> wishlist.getItems().stream())
+                .filter(candidate -> candidate.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Wishlist item not found"));
+        wishlistItemRepository.delete(item);
     }
 }

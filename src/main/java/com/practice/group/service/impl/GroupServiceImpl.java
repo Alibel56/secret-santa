@@ -13,6 +13,7 @@ import com.practice.group.service.GroupService;
 import com.practice.user.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class GroupServiceImpl implements GroupService {
 
     private final GroupRepository groupRepository;
@@ -52,10 +54,10 @@ public class GroupServiceImpl implements GroupService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("group not found"));
 
-        if (group.getOwner().equals(currentUser)) {
-            groupRepository.delete(group);
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can delete the group");
         }
-        throw new RuntimeException("you are not owner of this group");
+        groupRepository.delete(group);
     }
 
     @Override
@@ -64,21 +66,18 @@ public class GroupServiceImpl implements GroupService {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() -> new RuntimeException("group not found"));
 
-        if (group.getOwner().equals(currentUser)) {
-            groupMapper.updateEntity(request, group);
-            if(request.owner() != null){
-                currentUser.getOwnedGroups().remove(group);
-            }
-            groupRepository.save(group);
+        if (!group.getOwner().getId().equals(currentUser.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Only group owner can update the group");
         }
-        throw new RuntimeException("you are not owner of this group");
+        groupMapper.updateEntity(request, group);
+        groupRepository.save(group);
     }
 
     @Override
     public List<GroupReadResponse> findMyGroups() {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        return groupRepository.findAllByOwner(currentUser).stream()
+        return groupRepository.findAllVisibleToUser(currentUser).stream()
                 .map(groupMapper::toResponse)
                 .collect(Collectors.toList());
     }

@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface UserProfileService {
     UserProfile createUserProfile(CreateUserRequest request);
-    void updateUserProfile(UUID id, UpdateProfileRequest request);
-    void deleteUserProfile(UUID id);
+    void updateUserProfile(UpdateProfileRequest request);
+    void deleteUserProfile();
     ProfileReadResponse findProfileById(UUID id);
 }
