@@ -3,6 +3,8 @@ package com.practice.draw.controller;
 import com.practice.draw.dto.request.DrawCreateRequest;
 import com.practice.draw.dto.response.DrawAssignmentResponse;
 import com.practice.draw.dto.response.DrawReadResponse;
+import com.practice.draw.dto.response.GiftStatusResponse;
+import com.practice.draw.dto.response.GroupDrawProgressResponse;
 import com.practice.draw.service.DrawService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -63,5 +65,32 @@ public class DrawController {
         drawService.cancelDraw(drawId);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/assignments/{assignmentId}/purchased")
+    public ResponseEntity<GiftStatusResponse> markGiftPurchased(
+            @PathVariable UUID assignmentId
+    ) {
+        return ResponseEntity.ok(
+                drawService.markGiftPurchased(assignmentId)
+        );
+    }
+
+    @PatchMapping("/assignments/{assignmentId}/received")
+    public ResponseEntity<GiftStatusResponse> markGiftReceived(
+            @PathVariable UUID assignmentId
+    ) {
+        return ResponseEntity.ok(
+                drawService.markGiftReceived(assignmentId)
+        );
+    }
+
+    @GetMapping("/{drawId}/progress")
+    public ResponseEntity<GroupDrawProgressResponse> getDrawProgress(
+            @PathVariable UUID drawId
+    ) {
+        return ResponseEntity.ok(
+                drawService.getDrawProgress(drawId)
+        );
     }
 }

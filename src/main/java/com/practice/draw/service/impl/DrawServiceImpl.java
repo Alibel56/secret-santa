@@ -7,9 +7,12 @@ import com.practice.draw.algorithm.DrawAlgorithm;
 import com.practice.draw.dto.request.DrawCreateRequest;
 import com.practice.draw.dto.response.DrawAssignmentResponse;
 import com.practice.draw.dto.response.DrawReadResponse;
+import com.practice.draw.dto.response.GiftStatusResponse;
+import com.practice.draw.dto.response.GroupDrawProgressResponse;
 import com.practice.draw.entity.Draw;
 import com.practice.draw.entity.DrawAssignment;
 import com.practice.draw.entity.DrawStatus;
+import com.practice.draw.entity.GiftStatus;
 import com.practice.draw.mapper.DrawMapper;
 import com.practice.draw.repository.DrawAssignmentRepository;
 import com.practice.draw.repository.DrawRepository;
@@ -18,7 +21,9 @@ import com.practice.group.entity.Group;
 import com.practice.group.repository.GroupRepository;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -203,6 +208,114 @@ public class DrawServiceImpl implements DrawService {
         draw.setStatus(DrawStatus.CANCELLED);
 
         drawRepository.save(draw);
+    }
+
+    @Override
+    @Transactional
+    public GiftStatusResponse markGiftPurchased(UUID assignmentId) {
+        UserProfile currentUser = currentUserService.getCurrentUser();
+
+        DrawAssignment assignment = drawAssignmentRepository.findById(assignmentId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Draw assignment not found: " + assignmentId
+                ));
+
+        if (!assignment.getGiver().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException(
+                    "Only giver can mark gift as purchased"
+            );
+        }
+
+        if (assignment.getGiftStatus() != GiftStatus.WAITING) {
+            throw new IllegalStateException(
+                    "Gift cannot be marked as purchased from current status"
+            );
+        }
+
+        assignment.setGiftStatus(GiftStatus.PURCHASED);
+        assignment.setPurchasedAt(LocalDateTime.now());
+
+        return toGiftStatusResponse(assignment);
+    }
+
+    @Override
+    @Transactional
+    public GiftStatusResponse markGiftReceived(UUID assignmentId) {
+        UserProfile currentUser = currentUserService.getCurrentUser();
+
+        DrawAssignment assignment = drawAssignmentRepository.findById(assignmentId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Draw assignment not found: " + assignmentId
+                ));
+
+        if (!assignment.getReceiver().getId().equals(currentUser.getId())) {
+            throw new AccessDeniedException(
+                    "Only receiver can confirm gift receipt"
+            );
+        }
+
+        if (assignment.getGiftStatus() != GiftStatus.PURCHASED) {
+            throw new IllegalStateException(
+                    "Gift must be purchased before it can be received"
+            );
+        }
+
+        assignment.setGiftStatus(GiftStatus.RECEIVED);
+        assignment.setReceivedAt(LocalDateTime.now());
+
+        return toGiftStatusResponse(assignment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GroupDrawProgressResponse getDrawProgress(UUID drawId) {
+
+        UserProfile currentUser = currentUserService.getCurrentUser();
+
+        Draw draw = drawRepository
+                .findByIdAndGroup_Owner_Id(drawId, currentUser.getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Draw not found: " + drawId
+                ));
+
+        long total = drawAssignmentRepository.countByDraw_Id(draw.getId());
+
+        long waiting = drawAssignmentRepository.countByDraw_IdAndGiftStatus(
+                drawId,
+                GiftStatus.WAITING
+        );
+
+        long purchased = drawAssignmentRepository.countByDraw_IdAndGiftStatus(
+                drawId,
+                GiftStatus.PURCHASED
+        );
+
+        long received = drawAssignmentRepository.countByDraw_IdAndGiftStatus(
+                drawId,
+                GiftStatus.RECEIVED
+        );
+
+        double progress = total == 0
+                ? 0.0
+                : (purchased + received) * 100.0 / total;
+
+        return new GroupDrawProgressResponse(
+                Math.toIntExact(total),
+                Math.toIntExact(purchased),
+                Math.toIntExact(received),
+                Math.toIntExact(waiting),
+                Math.round(progress * 100.0) / 100.0
+        );
+    }
+
+
+    private GiftStatusResponse toGiftStatusResponse(DrawAssignment assignment) {
+        return new GiftStatusResponse(
+                assignment.getId(),
+                assignment.getGiftStatus(),
+                assignment.getPurchasedAt(),
+                assignment.getReceivedAt()
+        );
     }
 
     private List<UserProfile> getParticipants(Group group) {

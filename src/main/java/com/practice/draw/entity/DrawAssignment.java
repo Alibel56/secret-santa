@@ -5,6 +5,7 @@ import com.practice.user.entity.UserProfile;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
@@ -29,6 +30,14 @@ public class DrawAssignment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "draw_id", nullable = false)
     private Draw draw;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private GiftStatus giftStatus = GiftStatus.WAITING;
+
+    private LocalDateTime purchasedAt;
+
+    private LocalDateTime receivedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "giver_id", nullable = false)

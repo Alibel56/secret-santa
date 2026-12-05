@@ -9,6 +9,7 @@ import com.practice.group.entity.GroupInvitation;
 import com.practice.group.entity.GroupInviteLink;
 import com.practice.group.entity.GroupMember;
 import com.practice.notification.entity.NotificationLog;
+import com.practice.wishlist.entity.UnwantedObject;
 import com.practice.wishlist.entity.Wishlist;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -84,9 +85,14 @@ public class UserProfile  {
     @OneToMany(mappedBy = "recipient")
     private List<NotificationLog> receivedNotifications = new ArrayList<>();
 
+    // отправленные сообщение
     @Builder.Default
     @OneToMany(mappedBy = "sender")
     private List<ChatMessage> sentMessages = new ArrayList<>();
+
+    // не желательные подарки
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<UnwantedObject> unwantedObjects = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
