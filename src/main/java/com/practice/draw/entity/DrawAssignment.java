@@ -1,5 +1,6 @@
 package com.practice.draw.entity;
 
+import com.practice.chat.entity.ChatConversation;
 import com.practice.user.entity.UserProfile;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -36,4 +37,19 @@ public class DrawAssignment {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receiver_id", nullable = false)
     private UserProfile receiver;
+
+    @OneToOne(
+            mappedBy = "drawAssignment",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    private ChatConversation chatConversation;
+
+    public void setChatConversation(ChatConversation conversation) {
+        this.chatConversation = conversation;
+
+        if (conversation != null) {
+            conversation.setDrawAssignment(this);
+        }
+    }
 }

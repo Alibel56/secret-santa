@@ -1,6 +1,8 @@
 
 package com.practice.draw.service.impl;
 
+import com.practice.chat.entity.ChatConversation;
+import com.practice.chat.repository.ChatConversationRepository;
 import com.practice.draw.algorithm.DrawAlgorithm;
 import com.practice.draw.dto.request.DrawCreateRequest;
 import com.practice.draw.dto.response.DrawAssignmentResponse;
@@ -40,6 +42,8 @@ public class DrawServiceImpl implements DrawService {
 
     private final DrawAlgorithm drawAlgorithm;
     private final DrawMapper drawMapper;
+
+    private final ChatConversationRepository chatConversationRepository;
 
     @Override
     public DrawReadResponse createDraw(DrawCreateRequest request) {
@@ -88,6 +92,23 @@ public class DrawServiceImpl implements DrawService {
         draw.setCompletedAt(now);
 
         Draw savedDraw = drawRepository.save(draw);
+
+        List<DrawAssignment> savedAssignments =
+                drawAssignmentRepository.saveAll(assignments);
+
+        List<ChatConversation> conversations = savedAssignments.stream()
+                .map(assignment -> {
+                    ChatConversation conversation = ChatConversation.builder()
+                            .drawAssignment(assignment)
+                            .build();
+
+                    assignment.setChatConversation(conversation);
+
+                    return conversation;
+                })
+                .toList();
+
+        chatConversationRepository.saveAll(conversations);
 
         return drawMapper.toReadResponse(savedDraw);
     }

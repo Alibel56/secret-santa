@@ -1,14 +1,18 @@
 package com.practice.user.entity;
 
 import com.practice.auth.entity.Credentials;
+import com.practice.chat.entity.ChatMessage;
 import com.practice.draw.entity.Draw;
 import com.practice.draw.entity.DrawAssignment;
 import com.practice.group.entity.Group;
 import com.practice.group.entity.GroupInvitation;
 import com.practice.group.entity.GroupInviteLink;
 import com.practice.group.entity.GroupMember;
+import com.practice.notification.entity.NotificationLog;
 import com.practice.wishlist.entity.Wishlist;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -17,9 +21,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Builder
 @Data
 @Entity
 @Table(name = "profile")
+@AllArgsConstructor
 public class UserProfile  {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -74,10 +80,22 @@ public class UserProfile  {
     @OneToMany(mappedBy = "user")
     private List<Wishlist> wishlists = new ArrayList<>();
 
+    // список его уведомлений
+    @OneToMany(mappedBy = "recipient")
+    private List<NotificationLog> receivedNotifications = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "sender")
+    private List<ChatMessage> sentMessages = new ArrayList<>();
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;
+
+    public UserProfile() {
+
+    }
 
     @PrePersist
     protected void onCreate() {

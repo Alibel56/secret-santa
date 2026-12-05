@@ -1,6 +1,7 @@
 package com.practice.group.entity;
 
 import com.practice.draw.entity.Draw;
+import com.practice.notification.entity.NotificationLog;
 import com.practice.user.entity.UserProfile;
 import com.practice.wishlist.entity.Wishlist;
 import jakarta.persistence.*;
@@ -66,6 +67,10 @@ public class Group{
     // списки желаний
     @OneToMany(mappedBy = "group")
     private List<Wishlist> wishlists = new ArrayList<>();
+
+    // уведомления
+    @OneToMany(mappedBy = "group")
+    private List<NotificationLog> notificationLogs = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
