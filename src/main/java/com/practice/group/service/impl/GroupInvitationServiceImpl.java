@@ -45,11 +45,13 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can invite users");
         }
-        if (groupMemberRepository.existsByGroup_IdAndUserProfile_Id(groupId, userId)) {
+        if (group.getOwner().getId().equals(userId)
+                || groupMemberRepository.existsByGroup_IdAndUserProfile_Id(groupId, userId)) {
             throw new IllegalArgumentException("User is already a group member");
         }
-        boolean pendingExists = groupInvitationRepository.existsByGroup_IdAndInvitedUser_IdAndStatus(
-                groupId, userId, InvitationStatus.PENDING);
+        boolean pendingExists = group.getInvitations().stream()
+                .anyMatch(invitation -> invitation.getInvitedUser().getId().equals(userId)
+                        && isPendingAndValid(invitation));
         if (pendingExists) throw new IllegalArgumentException("Pending invitation already exists");
 
         GroupInvitation groupInvitation = new GroupInvitation();
@@ -70,7 +72,7 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         return currentUser.getSentInvitations().stream()
-                .filter(groupInvitation -> groupInvitation.getStatus().equals(InvitationStatus.PENDING))
+                .filter(this::isPendingAndValid)
                 .map(groupInvitationMapper::toResponse)
                 .collect(Collectors.toList());
     }
@@ -80,7 +82,7 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
         return currentUser.getReceivedInvitations().stream()
-                .filter(groupInvitation -> groupInvitation.getStatus().equals(InvitationStatus.PENDING))
+                .filter(this::isPendingAndValid)
                 .map(groupInvitationMapper::toResponse)
                 .collect(Collectors.toList());
     }
@@ -111,6 +113,11 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
         groupInvitationRepository.save(groupInvitation);
     }
 
+    private boolean isPendingAndValid(GroupInvitation invitation) {
+        return invitation.getStatus() == InvitationStatus.PENDING
+                && (invitation.getExpiresAt() == null || invitation.getExpiresAt().isAfter(LocalDateTime.now()));
+    }
+
     public GroupInvitation changeStatus(UUID groupId, InvitationStatus status) {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
@@ -119,11 +126,7 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
 
         for (GroupInvitation groupInvitation : group.getInvitations()) {
             if (groupInvitation.getInvitedUser().getId().equals(currentUser.getId())
-                    && groupInvitation.getStatus() == InvitationStatus.PENDING) {
-                if (groupInvitation.getExpiresAt() != null
-                        && groupInvitation.getExpiresAt().isBefore(LocalDateTime.now())) {
-                    throw new ResourceNotFoundException("Invitation has expired");
-                }
+                    && isPendingAndValid(groupInvitation)) {
                 groupInvitation.setStatus(status);
                 groupInvitation.setRespondedAt(LocalDateTime.now());
                 return groupInvitation;

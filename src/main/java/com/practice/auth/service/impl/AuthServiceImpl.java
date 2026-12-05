@@ -15,7 +15,6 @@ import com.practice.auth.service.AuthUserService;
 import com.practice.user.entity.UserProfile;
 import com.practice.user.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +38,7 @@ public class AuthServiceImpl implements AuthUserService {
     }
 
     @Override
-    public JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws Exception {
+    public JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws AuthenticationException {
         String refreshToken = request.refreshToken();
         if (refreshToken != null && jwtService.validateRefreshToken(refreshToken)) {
             Credentials credentials = findByEmail(jwtService.getEmailFromToken(refreshToken));
@@ -91,8 +90,8 @@ public class AuthServiceImpl implements AuthUserService {
         throw new AuthenticationException("Email or Password is not correct!");
     }
 
-    private Credentials findByEmail(String email) throws Exception{
+    private Credentials findByEmail(String email) throws AuthenticationException{
         return credentialsRepository.findByEmail(email)
-                .orElseThrow(ChangeSetPersister.NotFoundException::new);
+                .orElseThrow(() -> new AuthenticationException("Invalid refresh token"));
     }
 }

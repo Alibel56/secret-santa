@@ -31,6 +31,10 @@ public class WishlistServiceImpl implements WishlistService {
         UserProfile currentUser = currentUserService.getCurrentUser();
         Group group = findGroupById(currentUser, request.groupId());
 
+        if (wishlistRepository.existsByUserAndGroup(currentUser, group)) {
+            throw new IllegalStateException("User already has a wishlist in this group");
+        }
+
         Wishlist wishlist = new Wishlist();
         wishlist.setUser(currentUser);
         wishlist.setGroup(group);

@@ -61,15 +61,15 @@ public class Group{
     private List<GroupInviteLink> inviteLinks = new ArrayList<>();
 
     // жеребьевки
-    @OneToMany(mappedBy = "group")
+    @OneToMany(mappedBy = "group", cascade = CascadeType.REMOVE)
     private List<Draw> draws = new ArrayList<>();
 
     // списки желаний
-    @OneToMany(mappedBy = "group")
+    @OneToMany(mappedBy = "group", cascade = CascadeType.REMOVE)
     private List<Wishlist> wishlists = new ArrayList<>();
 
     // уведомления
-    @OneToMany(mappedBy = "group")
+    @OneToMany(mappedBy = "group", cascade = CascadeType.REMOVE)
     private List<NotificationLog> notificationLogs = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)

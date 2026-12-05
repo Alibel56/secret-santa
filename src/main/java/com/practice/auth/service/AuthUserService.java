@@ -10,6 +10,6 @@ import javax.naming.AuthenticationException;
 
 public interface AuthUserService {
     JwtAuthenticationResponse signIn(LoginRequest request) throws AuthenticationException;
-    JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws Exception;
+    JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws AuthenticationException;
     RegisterResponse register(RegisterRequest request);
 }

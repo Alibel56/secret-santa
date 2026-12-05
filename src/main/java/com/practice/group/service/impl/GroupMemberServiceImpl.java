@@ -50,27 +50,27 @@ public class GroupMemberServiceImpl implements GroupMemberService {
     public void deleteGroupMember(UUID groupId, UUID memberId){
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        GroupMember member = groupMemberRepository.findById(memberId)
-                .orElseThrow(() -> new ResourceNotFoundException("member not found"));
-
-        Group group = groupRepository.findById(groupId)
+        Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can remove members");
         }
+        GroupMember member = groupMemberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("member not found"));
+
         if (!member.getGroup().getId().equals(groupId)) {
             throw new IllegalArgumentException("Member does not belong to this group");
         }
         if (member.getUserProfile().getId().equals(group.getOwner().getId())) {
             throw new IllegalArgumentException("Group owner cannot be removed");
         }
-        groupMemberRepository.delete(member);
+        group.getMembers().removeIf(candidate -> candidate.getId().equals(memberId));
     }
 
     public boolean isInGroup(List<GroupMember> members , UserProfile member) {
         for (GroupMember groupMember : members) {
-            if (groupMember.getUserProfile().equals(member)) {
+            if (groupMember.getUserProfile().getId().equals(member.getId())) {
                 return true;
             }
         }

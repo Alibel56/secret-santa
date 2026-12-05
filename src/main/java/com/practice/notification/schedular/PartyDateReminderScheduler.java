@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,17 +26,19 @@ import java.util.UUID;
 @Slf4j
 public class PartyDateReminderScheduler {
 
+    private static final String REMINDER_ZONE = "Asia/Almaty";
+
     private final GroupRepository groupRepository;
     private final NotificationLogRepository notificationLogRepository;
     private final EmailService emailService;
 
     @Scheduled(
             cron = "0 0 9 * * *",
-            zone = "Asia/Almaty"
+            zone = REMINDER_ZONE
     )
     @Transactional
     public void sendPartyDateReminders() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = LocalDate.now(ZoneId.of(REMINDER_ZONE)).plusDays(1);
 
         List<Group> groups =
                 groupRepository.findByPartyDate(tomorrow);

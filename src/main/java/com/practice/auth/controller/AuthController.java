@@ -43,7 +43,7 @@ public class AuthController{
 
     @PostMapping("/refresh")
     public JwtAuthenticationResponse refreshToken(
-            @RequestBody @Valid RefreshTokenRequest request) throws Exception {
+            @RequestBody @Valid RefreshTokenRequest request) throws javax.naming.AuthenticationException {
         return authService.refreshToken(request);
     }
 }

@@ -64,14 +64,25 @@ public class GroupServiceImpl implements GroupService {
     @Override
     public void updateGroup(UUID groupId, GroupUpdateRequest request) {
         UserProfile currentUser = currentUserService.getCurrentUser();
-        Group group = groupRepository.findById(groupId)
+        Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("group not found"));
 
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can update the group");
         }
-        if (group.getMembers().stream().noneMatch(member -> member.getUserProfile().getId().equals(request.owner_id()))) {
-            throw new ResourceNotFoundException("new owner not found");
+        UUID newOwnerId = request.owner_id();
+        if (newOwnerId != null && !newOwnerId.equals(currentUser.getId())) {
+            GroupMember newOwner = group.getMembers().stream()
+                    .filter(member -> member.getUserProfile().getId().equals(newOwnerId))
+                    .findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("New owner must be a member of the group"));
+
+            group.getMembers().stream()
+                    .filter(member -> member.getUserProfile().getId().equals(currentUser.getId()))
+                    .findFirst()
+                    .ifPresent(member -> member.setRole(GroupRole.PLAYER));
+            newOwner.setRole(GroupRole.ADMIN);
+            group.setOwner(newOwner.getUserProfile());
         }
         groupMapper.updateEntity(request, group);
         groupRepository.save(group);

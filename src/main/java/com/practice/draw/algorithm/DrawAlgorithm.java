@@ -21,42 +21,57 @@ public class DrawAlgorithm {
         List<UserProfile> givers = new ArrayList<>(participants);
         Collections.shuffle(givers);
 
-        Map<UUID, UserProfile> receiversByGiver = new HashMap<>();
-        Set<UUID> assignedReceivers = new HashSet<>();
-        if (!match(0, givers, participants, forbidden, receiversByGiver, assignedReceivers)) {
-            throw new IllegalStateException("No valid draw exists with the selected exclusions");
-        }
+        List<UserProfile> receivers = new ArrayList<>(participants);
+        Collections.shuffle(receivers);
+        int size = givers.size();
+        int[] giverForReceiver = new int[size];
+        int[] receiverForGiver = new int[size];
+        Arrays.fill(giverForReceiver, -1);
+        Arrays.fill(receiverForGiver, -1);
 
-        List<AssignmentPair> result = new ArrayList<>();
-        for (UserProfile giver : givers) {
-            result.add(new AssignmentPair(giver, receiversByGiver.get(giver.getId())));
+        for (int giver = 0; giver < size; giver++) {
+            if (!assign(giver, givers, receivers, forbidden, giverForReceiver, receiverForGiver)) {
+                throw new IllegalStateException("No valid draw exists with the selected exclusions");
+            }
+        }
+        List<AssignmentPair> result = new ArrayList<>(size);
+        for (int giver = 0; giver < size; giver++) {
+            result.add(new AssignmentPair(givers.get(giver), receivers.get(receiverForGiver[giver])));
         }
         return result;
     }
 
-    private boolean match(
-            int index,
-            List<UserProfile> givers,
-            List<UserProfile> participants,
-            Map<UUID, Set<UUID>> exclusions,
-            Map<UUID, UserProfile> assignment,
-            Set<UUID> usedReceivers
-    ) {
-        if (index == givers.size()) return true;
-        UserProfile giver = givers.get(index);
-        List<UserProfile> candidates = new ArrayList<>(participants);
-        Collections.shuffle(candidates);
-        Set<UUID> forbidden = exclusions.getOrDefault(giver.getId(), Set.of());
-
-        for (UserProfile receiver : candidates) {
-            UUID receiverId = receiver.getId();
-            if (giver.getId().equals(receiverId) || forbidden.contains(receiverId)
-                    || usedReceivers.contains(receiverId)) continue;
-            assignment.put(giver.getId(), receiver);
-            usedReceivers.add(receiverId);
-            if (match(index + 1, givers, participants, exclusions, assignment, usedReceivers)) return true;
-            assignment.remove(giver.getId());
-            usedReceivers.remove(receiverId);
+    // Follow alternating edges until a free receiver can complete the matching.
+    private boolean assign(int start, List<UserProfile> givers, List<UserProfile> receivers,
+                           Map<UUID, Set<UUID>> exclusions, int[] giverForReceiver, int[] receiverForGiver) {
+        int[] parent = new int[receivers.size()];
+        Arrays.fill(parent, -1);
+        Deque<Integer> queue = new ArrayDeque<>();
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int giver = queue.remove();
+            UUID giverId = givers.get(giver).getId();
+            Set<UUID> forbidden = exclusions.getOrDefault(giverId, Set.of());
+            for (int receiver = 0; receiver < receivers.size(); receiver++) {
+                UUID receiverId = receivers.get(receiver).getId();
+                if (parent[receiver] >= 0 || receiverId.equals(giverId) || forbidden.contains(receiverId)) {
+                    continue;
+                }
+                parent[receiver] = giver;
+                if (giverForReceiver[receiver] >= 0) {
+                    queue.add(giverForReceiver[receiver]);
+                    continue;
+                }
+                int next = receiver;
+                while (next >= 0) {
+                    int owner = parent[next];
+                    int previous = receiverForGiver[owner];
+                    receiverForGiver[owner] = next;
+                    giverForReceiver[next] = owner;
+                    next = previous;
+                }
+                return true;
+            }
         }
         return false;
     }

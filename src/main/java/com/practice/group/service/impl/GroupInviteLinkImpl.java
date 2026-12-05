@@ -73,7 +73,7 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         if (!group.getOwner().getId().equals(currentUser.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Only group owner can view invite links");
         }
-        GroupInviteLink link = groupInviteLinkRepository.findByGroup(group)
+        GroupInviteLink link = groupInviteLinkRepository.findFirstByGroupOrderByCreatedAtDescIdDesc(group)
                 .orElseThrow(() -> new ResourceNotFoundException("Invite link not found"));
         return groupInviteLinkMapper.toResponse(link);
     }
@@ -98,8 +98,10 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         }
 
 
-        if (isMember(currentUser, inviteLink)) {
-            throw new ResourceNotFoundException("You are already a member");
+        if (inviteLink.getGroup().getOwner().getId().equals(currentUser.getId())
+                || groupMemberRepository.existsByGroup_IdAndUserProfile_Id(
+                inviteLink.getGroup().getId(), currentUser.getId())) {
+            throw new IllegalStateException("You are already a member");
         }
 
         if (!inviteLink.isActive()) {
@@ -113,7 +115,7 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
 
         if (inviteLink.getMaxUses() != null &&
                 inviteLink.getUsedCount() >= inviteLink.getMaxUses()) {
-            throw new RuntimeException("Invite link usage limit reached");
+            throw new IllegalStateException("Invite link usage limit reached");
         }
 
         GroupMember member = new GroupMember();
@@ -144,12 +146,4 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
         return ThreadLocalRandom.current().nextInt(10000, 100000);
     }
 
-    private boolean isMember(UserProfile currentUser, GroupInviteLink inviteLink){
-        for (GroupMember member : inviteLink.getGroup().getMembers()) {
-            if (member.getUserProfile().equals(currentUser)) {
-                return true;
-            }
-        }
-        return false;
-    }
 }

@@ -14,5 +14,5 @@ public class DrawCreateRequest {
     @NotNull
     private UUID groupId;
 
-    private @Valid List<DrawExclusionRequest> exclusions = new ArrayList<>();
+    private List<@NotNull @Valid DrawExclusionRequest> exclusions = new ArrayList<>();
 }
