@@ -1,6 +1,8 @@
 package com.practice.group.entity;
 
+import com.practice.draw.entity.Draw;
 import com.practice.user.entity.UserProfile;
+import com.practice.wishlist.entity.Wishlist;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -49,12 +51,21 @@ public class Group{
     )
     private List<GroupInvitation> invitations = new ArrayList<>();
 
+    // пригласительные ссылки
     @OneToMany(
             mappedBy = "group",
             cascade = CascadeType.ALL,
             orphanRemoval = true
     )
     private List<GroupInviteLink> inviteLinks = new ArrayList<>();
+
+    // жеребьевки
+    @OneToMany(mappedBy = "group")
+    private List<Draw> draws = new ArrayList<>();
+
+    // списки желаний
+    @OneToMany(mappedBy = "group")
+    private List<Wishlist> wishlists = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

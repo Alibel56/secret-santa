@@ -12,6 +12,7 @@ public interface GroupMapper {
     @Mapping(target = "owner", ignore = true)
     @Mapping(target = "members", ignore = true)
     @Mapping(target = "invitations", ignore = true)
+    @Mapping(target = "draws", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     Group toEntity(GroupCreateRequest request);

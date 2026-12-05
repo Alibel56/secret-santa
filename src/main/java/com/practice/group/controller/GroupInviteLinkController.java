@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -35,6 +36,15 @@ public class GroupInviteLinkController {
     public void joinByInviteLink(
             @RequestParam String token
     ) {
-        groupInviteLinkService.joinByInviteLink(token);
+        groupInviteLinkService.joinByInviteLink(Optional.of(token), Optional.empty());
     }
+
+    @PostMapping("/join")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void joinByInviteСode(
+            @RequestParam Integer code
+    ) {
+        groupInviteLinkService.joinByInviteLink(Optional.empty(), Optional.of(code));
+    }
+
 }

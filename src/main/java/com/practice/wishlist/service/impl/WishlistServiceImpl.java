@@ -1,0 +1,73 @@
+package com.practice.wishlist.service.impl;
+
+import com.practice.auth.service.impl.CurrentUserService;
+import com.practice.group.entity.Group;
+import com.practice.group.entity.GroupMember;
+import com.practice.user.entity.UserProfile;
+import com.practice.wishlist.dto.request.WishlistCreateRequest;
+import com.practice.wishlist.dto.response.WishlistReadResponse;
+import com.practice.wishlist.entity.Wishlist;
+import com.practice.wishlist.mapper.WishlistMapper;
+import com.practice.wishlist.repository.WishlistRepository;
+import com.practice.wishlist.service.WishlistService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class WishlistServiceImpl implements WishlistService {
+
+    private final WishlistRepository wishlistRepository;
+    private final WishlistMapper wishListMapper;
+    private final CurrentUserService currentUserService;
+
+    @Override
+    public void createWishlist(WishlistCreateRequest request) {
+        UserProfile currentUser = currentUserService.getCurrentUser();
+        Group group = findGroupById(currentUser, request.groupId());
+
+        Wishlist wishlist = new Wishlist();
+        wishlist.setUser(currentUser);
+        wishlist.setGroup(group);
+
+        currentUser.getWishlists().add(wishlist);
+        group.getWishlists().add(wishlist);
+
+        wishlistRepository.save(wishlist);
+    }
+
+    @Override
+    public WishlistReadResponse findWishlist(UUID wishlistId) {
+        UserProfile currentUser = currentUserService.getCurrentUser();
+
+        for (Wishlist wishlist: currentUser.getWishlists()){
+            if (wishlist.getId().equals(wishlistId)) {
+                return wishListMapper.toResponse(wishlist);
+            }
+        }
+        throw new RuntimeException("Wishlist not found");
+    }
+
+    @Override
+    public void deleteWishlist(UUID wishlistId) {
+        UserProfile currentUser = currentUserService.getCurrentUser();
+
+        for (Wishlist wishlist: currentUser.getWishlists()){
+            if (wishlist.getId().equals(wishlistId)) {
+                wishlistRepository.delete(wishlist);
+            }
+        }
+        throw new RuntimeException("Wishlist not found");
+    }
+
+    public Group findGroupById(UserProfile currentUser, UUID groupId) {
+        for (GroupMember member: currentUser.getGroupMemberships()){
+            if (member.getGroup().getId().equals(groupId)){
+                return member.getGroup();
+            }
+        }
+        throw new RuntimeException("Group not found");
+    }
+}

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -73,11 +74,22 @@ public class GroupInviteLinkImpl implements GroupInviteLinkService {
     }
 
     @Override
-    public void joinByInviteLink(String token) {
+    public void joinByInviteLink(Optional<String> token, Optional<Integer> code) {
         UserProfile currentUser = currentUserService.getCurrentUser();
-        GroupInviteLink inviteLink = groupInviteLinkRepository
-                .findByToken(token)
-                .orElseThrow(() -> new RuntimeException("Invite link not found"));
+        GroupInviteLink inviteLink = new GroupInviteLink();
+
+
+        if (token.isPresent()) {
+            inviteLink = groupInviteLinkRepository
+                    .findByToken(token.get())
+                    .orElseThrow(() -> new RuntimeException("Invite link not found"));
+        }
+        if (code.isPresent()){
+            inviteLink = groupInviteLinkRepository
+                    .findByCode(code.get())
+                    .orElseThrow(() -> new RuntimeException("Invite code not found"));
+        }
+
 
         if (isMember(currentUser, inviteLink)) {
             throw new RuntimeException("You are already a member");

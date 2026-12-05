@@ -5,6 +5,8 @@ import com.practice.group.dto.request.GroupCreateRequest;
 import com.practice.group.dto.request.GroupUpdateRequest;
 import com.practice.group.dto.response.GroupReadResponse;
 import com.practice.group.entity.Group;
+import com.practice.group.entity.GroupMember;
+import com.practice.group.entity.GroupRole;
 import com.practice.group.mapper.GroupMapper;
 import com.practice.group.repository.GroupRepository;
 import com.practice.group.service.GroupService;
@@ -12,6 +14,7 @@ import com.practice.user.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -28,8 +31,18 @@ public class GroupServiceImpl implements GroupService {
     public void createGroup(GroupCreateRequest request) {
         UserProfile currentUser = currentUserService.getCurrentUser();
         Group group = groupMapper.toEntity(request);
+
+        GroupMember member = new GroupMember();
+        member.setGroup(group);
+        member.setUserProfile(currentUser);
+        member.setRole(GroupRole.ADMIN);
+        member.setJoinedAt(LocalDateTime.now());
+
         group.setOwner(currentUser);
+        group.getMembers().add(member);
         currentUser.getOwnedGroups().add(group);
+        currentUser.getGroupMemberships().add(member);
+
         groupRepository.save(group);
     }
 
@@ -40,7 +53,6 @@ public class GroupServiceImpl implements GroupService {
                 .orElseThrow(() -> new RuntimeException("group not found"));
 
         if (group.getOwner().equals(currentUser)) {
-            currentUser.getOwnedGroups().remove(group);
             groupRepository.delete(group);
         }
         throw new RuntimeException("you are not owner of this group");

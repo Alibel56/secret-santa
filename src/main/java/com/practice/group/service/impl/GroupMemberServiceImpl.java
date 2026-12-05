@@ -55,8 +55,6 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
         if(group.getOwner().equals(currentUser)) {
             if(member.getGroup().equals(group)) {
-                member.getUserProfile().getGroupMemberships().remove(member);
-                group.getMembers().remove(member);
                 groupMemberRepository.delete(member);
             }
             throw new RuntimeException("user is not in group");

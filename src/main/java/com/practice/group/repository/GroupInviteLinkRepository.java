@@ -12,4 +12,5 @@ import java.util.UUID;
 public interface GroupInviteLinkRepository extends JpaRepository<GroupInviteLink, UUID> {
     Optional<GroupInviteLink> findByGroup(Group group);
     Optional<GroupInviteLink> findByToken(String token);
+    Optional<GroupInviteLink> findByCode(Integer integer);
 }

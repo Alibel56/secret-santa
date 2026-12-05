@@ -1,10 +1,13 @@
 package com.practice.user.entity;
 
 import com.practice.auth.entity.Credentials;
+import com.practice.draw.entity.Draw;
+import com.practice.draw.entity.DrawAssignment;
 import com.practice.group.entity.Group;
 import com.practice.group.entity.GroupInvitation;
 import com.practice.group.entity.GroupInviteLink;
 import com.practice.group.entity.GroupMember;
+import com.practice.wishlist.entity.Wishlist;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -54,6 +57,22 @@ public class UserProfile  {
     // приглашение которые он создал
     @OneToMany(mappedBy = "createdByUser", fetch = FetchType.LAZY)
     private List<GroupInviteLink> createdInviteLinks = new ArrayList<>();
+
+    // созданные draw
+    @OneToMany(mappedBy = "creator")
+    private List<Draw> createdDraws = new ArrayList<>();
+
+    // кому вручает
+    @OneToMany(mappedBy = "giver")
+    private List<DrawAssignment> givenAssignments = new ArrayList<>();
+
+    // от кого получал
+    @OneToMany(mappedBy = "receiver")
+    private List<DrawAssignment> receivedAssignments = new ArrayList<>();
+
+    // список его желаний
+    @OneToMany(mappedBy = "user")
+    private List<Wishlist> wishlists = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
