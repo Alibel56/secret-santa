@@ -1,0 +1,241 @@
+
+/* ========================================
+   SLEIGH SCENE
+======================================== */
+
+.sleigh-scene {
+    position: absolute;
+    top: 12%;
+    left: -560px;
+    right: auto;
+
+    width: 560px;
+    height: 180px;
+
+    z-index: 0;
+    pointer-events: none;
+    color: #D9B47D;
+
+    animation: sleigh-flight 22s linear infinite;
+    animation-delay: 2s;
+
+    will-change: transform, opacity;
+}
+
+.sleigh {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    filter:
+        drop-shadow(0 0 8px rgba(217, 180, 125, 0.18))
+        drop-shadow(0 0 18px rgba(217, 180, 125, 0.08));
+}
+
+/* ========================================
+   REINDEER
+======================================== */
+
+.sleigh-reindeer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: reindeer-run 0.8s ease-in-out infinite alternate;
+}
+
+.second-reindeer {
+    animation-delay: 0.2s;
+}
+
+.sleigh-carriage {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: carriage-bob 1.8s ease-in-out infinite;
+}
+
+/* ========================================
+   GOLDEN TRAIL
+======================================== */
+
+.sleigh-trail {
+    position: absolute;
+    top: 65%;
+    left: -80%;
+
+    width: 85%;
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(217, 180, 125, 0.05),
+        rgba(217, 180, 125, 0.65),
+        transparent
+    );
+
+    filter: blur(2px);
+}
+
+/* ========================================
+   FLIGHT — LEFT TO RIGHT
+======================================== */
+
+@keyframes sleigh-flight {
+    0% {
+        transform: translateX(0) translateY(0);
+        opacity: 0;
+    }
+
+    /* Появление слева */
+    12% {
+        transform: translateX(20vw) translateY(-10px);
+        opacity: 1;
+    }
+
+    /* Первое затухание — заголовок Hero */
+    22% {
+        transform: translateX(35vw) translateY(-5px);
+        opacity: 0.12;
+    }
+
+    32% {
+        transform: translateX(50vw) translateY(0);
+        opacity: 0.12;
+    }
+
+    /* Возвращение яркости */
+    42% {
+        transform: translateX(65vw) translateY(5px);
+        opacity: 1;
+    }
+
+    /* Второе затухание — надпись над письмом */
+    58% {
+        transform: translateX(85vw) translateY(-5px);
+        opacity: 0.12;
+    }
+
+    68% {
+        transform: translateX(100vw) translateY(0);
+        opacity: 0.12;
+    }
+
+    /* Возвращение яркости */
+    80% {
+        transform: translateX(120vw) translateY(-5px);
+        opacity: 1;
+    }
+
+    /* Исчезновение справа */
+    100% {
+        transform: translateX(calc(100vw + 560px)) translateY(0);
+        opacity: 0;
+    }
+}
+
+/* ========================================
+   MOVEMENT
+======================================== */
+
+@keyframes reindeer-run {
+    from {
+        transform: translateY(-2px);
+    }
+
+    to {
+        transform: translateY(3px);
+    }
+}
+
+@keyframes carriage-bob {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 768px) {
+    .sleigh-scene {
+        top: 10%;
+        left: -280px;
+        right: auto;
+
+        width: 280px;
+        height: 100px;
+
+        animation-duration: 18s;
+    }
+
+    @keyframes sleigh-flight {
+        0% {
+            transform: translateX(0) translateY(0);
+            opacity: 0;
+        }
+
+        12% {
+            transform: translateX(20vw) translateY(-8px);
+            opacity: 0.9;
+        }
+
+        22% {
+            transform: translateX(35vw) translateY(0);
+            opacity: 0.12;
+        }
+
+        32% {
+            transform: translateX(50vw) translateY(3px);
+            opacity: 0.12;
+        }
+
+        42% {
+            transform: translateX(65vw) translateY(5px);
+            opacity: 0.9;
+        }
+
+        58% {
+            transform: translateX(85vw) translateY(0);
+            opacity: 0.12;
+        }
+
+        68% {
+            transform: translateX(100vw) translateY(0);
+            opacity: 0.12;
+        }
+
+        80% {
+            transform: translateX(120vw) translateY(-5px);
+            opacity: 0.9;
+        }
+
+        100% {
+            transform: translateX(calc(100vw + 350px)) translateY(0);
+            opacity: 0;
+        }
+    }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .sleigh-scene,
+    .sleigh-reindeer,
+    .sleigh-carriage {
+        animation: none;
+    }
+
+    .sleigh-scene {
+        left: 5%;
+        right: auto;
+        opacity: 0.35;
+        transform: none;
+    }
+}
