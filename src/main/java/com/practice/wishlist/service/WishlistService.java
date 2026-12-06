@@ -1,6 +1,7 @@
 package com.practice.wishlist.service;
 
 import com.practice.wishlist.dto.request.WishlistCreateRequest;
+import com.practice.wishlist.dto.response.RecipientPreferencesResponse;
 import com.practice.wishlist.dto.response.WishlistReadResponse;
 
 import java.util.List;
@@ -12,6 +13,8 @@ public interface WishlistService {
 
     List<WishlistReadResponse> findMyWishlists();
     WishlistReadResponse findWishlist(UUID wishlistId);
+
+    RecipientPreferencesResponse findRecipientPreferences(UUID drawId);
 
     void deleteWishlist(UUID wishlistId);
 }

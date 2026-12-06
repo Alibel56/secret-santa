@@ -17,5 +17,7 @@ public interface WishlistRepository extends JpaRepository<Wishlist, UUID> {
 
     Optional<Wishlist> findByUserAndGroup(UserProfile user, Group group);
 
+    Optional<Wishlist> findByUser_IdAndGroup_Id(UUID userId, UUID groupId);
+
     boolean existsByUserAndGroup(UserProfile user, Group group);
 }

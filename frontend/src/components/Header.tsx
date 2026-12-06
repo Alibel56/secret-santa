@@ -1,6 +1,7 @@
+import { navigate } from '../workspace/route'
 
 import { useState } from 'react'
-import { useApp } from '../context/AppContext'
+import { useApp } from '../context/useApp'
 
 import logo from '../assets/secretnik-logo.png'
 
@@ -41,14 +42,14 @@ function Header() {
                         <button
                             className="header__login"
                             type="button"
-                            disabled
+                            onClick={() => { closeMenu(); navigate('/login') }}
                         >
                             {t.navigation.login}
                         </button>
 
                         <a
                             className="header__start"
-                            href="#how-it-works"
+                            href="#/account/groups"
                             onClick={closeMenu}
                         >
                             {t.navigation.start}
@@ -75,14 +76,14 @@ function Header() {
                     <button
                         className="header__login"
                         type="button"
-                        disabled
+                        onClick={() => navigate('/login')}
                     >
                         {t.navigation.login}
                     </button>
 
                     <a
                         className="header__start"
-                        href="#how-it-works"
+                        href="#/account/groups"
                     >
                         {t.navigation.start}
                         <span aria-hidden="true">↗</span>

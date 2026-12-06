@@ -1,4 +1,5 @@
-import { useApp } from '../context/AppContext'
+import { navigate } from '../workspace/route'
+import { useApp } from '../context/useApp'
 import './ClosingSection.css'
 
 function ClosingSection() {
@@ -26,11 +27,7 @@ function ClosingSection() {
                 <button
                     className="closing-section__button"
                     type="button"
-                    onClick={() => {
-                        document.getElementById('home')?.scrollIntoView({
-                            behavior: 'smooth',
-                        })
-                    }}
+                    onClick={() => navigate('/account/groups')}
                 >
                     {t.closing.button}
                     <span aria-hidden="true">↗</span>

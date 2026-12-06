@@ -4,6 +4,8 @@ import com.practice.group.dto.request.GroupCreateRequest;
 import com.practice.group.dto.request.GroupUpdateRequest;
 import com.practice.group.dto.response.GroupReadResponse;
 import com.practice.group.entity.Group;
+import com.practice.user.dto.response.ProfileReadResponse;
+import com.practice.user.entity.UserProfile;
 import org.mapstruct.*;
 
 @Mapper(componentModel = "spring")
@@ -18,7 +20,11 @@ public interface GroupMapper {
     Group toEntity(GroupCreateRequest request);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "owner", source = "owner")
     GroupReadResponse toResponse(Group group);
+
+    @Mapping(target = "birthDate", ignore = true)
+    ProfileReadResponse toOwnerSummary(UserProfile owner);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "owner", ignore = true)

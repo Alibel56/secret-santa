@@ -1,6 +1,7 @@
 package com.practice.wishlist.controller;
 
 import com.practice.wishlist.dto.request.WishlistCreateRequest;
+import com.practice.wishlist.dto.response.RecipientPreferencesResponse;
 import com.practice.wishlist.dto.response.WishlistReadResponse;
 import com.practice.wishlist.service.WishlistService;
 import jakarta.validation.Valid;
@@ -29,6 +30,11 @@ public class WishlistController {
     @GetMapping
     public List<WishlistReadResponse> findMyWishlists() {
         return wishlistService.findMyWishlists();
+    }
+
+    @GetMapping("/for-my-assignment/{drawId}")
+    public RecipientPreferencesResponse findRecipientPreferences(@PathVariable UUID drawId) {
+        return wishlistService.findRecipientPreferences(drawId);
     }
 
     @GetMapping("/{wishlistId}")

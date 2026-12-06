@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useApp } from '../context/AppContext'
+import { useApp } from '../context/useApp'
 import { translations } from '../i18n/translations'
 import './SecretLetter.css'
 

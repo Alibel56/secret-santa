@@ -1,6 +1,7 @@
 package com.practice.auth.security;
 
 import com.practice.auth.security.jwt.JwtFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth.requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/**").authenticated())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, failure) ->
+                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
                 .sessionManagement(session-> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

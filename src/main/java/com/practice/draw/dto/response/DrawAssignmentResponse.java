@@ -11,6 +11,8 @@ public class DrawAssignmentResponse {
 
     private UUID drawId;
 
+    private UUID groupId;
+
     private UUID assignmentId;
 
     private UUID receiverId;

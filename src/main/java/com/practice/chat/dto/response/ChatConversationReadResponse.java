@@ -1,5 +1,6 @@
 package com.practice.chat.dto.response;
 
+import com.practice.draw.entity.GiftStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,6 +16,10 @@ public class ChatConversationReadResponse {
     private UUID drawAssignmentId;
 
     private UUID drawId;
+
+    private UUID groupId;
+
+    private GiftStatus giftStatus;
 
     private LocalDateTime createdAt;
 

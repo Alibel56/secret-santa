@@ -12,6 +12,8 @@ public interface ChatMapper {
 
     @Mapping(source = "drawAssignment.id", target = "drawAssignmentId")
     @Mapping(source = "drawAssignment.draw.id", target = "drawId")
+    @Mapping(source = "drawAssignment.draw.group.id", target = "groupId")
+    @Mapping(source = "drawAssignment.giftStatus", target = "giftStatus")
     ChatConversationReadResponse toConversationResponse(
             ChatConversation conversation
     );

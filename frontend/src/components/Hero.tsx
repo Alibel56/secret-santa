@@ -1,4 +1,5 @@
-import { useApp } from '../context/AppContext'
+import { navigate } from '../workspace/route'
+import { useApp } from '../context/useApp'
 import { translations } from '../i18n/translations'
 import Sleigh from './Sleigh'
 import SecretLetter from './SecretLetter'
@@ -41,7 +42,7 @@ function Hero() {
                         <button
                             className="hero__button hero__button--primary"
                             type="button"
-                            onClick={() => scrollToSection('how-it-works')}
+                            onClick={() => navigate('/account/groups/create')}
                         >
                             {content.create}
                             <span aria-hidden="true">↗</span>
@@ -50,7 +51,7 @@ function Hero() {
                         <button
                             className="hero__button hero__button--secondary"
                             type="button"
-                            onClick={() => scrollToSection('how-it-works')}
+                            onClick={() => navigate('/account/groups/join')}
                         >
                             {content.join}
                         </button>

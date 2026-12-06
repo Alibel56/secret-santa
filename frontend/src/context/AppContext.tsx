@@ -1,21 +1,11 @@
 import {
-    createContext,
-    useContext,
     useEffect,
     useState,
 } from 'react'
 
 import { translations } from '../i18n/translations'
-
-export type Language = 'ru' | 'kz' | 'en'
-
-type AppContextType = {
-    language: Language
-    setLanguage: (language: Language) => void
-    t: typeof translations.ru
-}
-
-const AppContext = createContext<AppContextType | undefined>(undefined)
+import { AppContext } from './useApp'
+import type { AppContextType, Language } from './useApp'
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
     const [language, setLanguage] = useState<Language>(() => {
@@ -41,14 +31,4 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             {children}
         </AppContext.Provider>
     )
-}
-
-export function useApp() {
-    const context = useContext(AppContext)
-
-    if (!context) {
-        throw new Error('useApp must be used inside AppProvider')
-    }
-
-    return context
 }

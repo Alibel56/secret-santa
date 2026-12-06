@@ -8,6 +8,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface GroupInvitationMapper {
 
+    @Mapping(source = "group.id", target = "groupId")
     @Mapping(source = "group.name", target = "groupName")
     GroupInvitationReadResponse toResponse(GroupInvitation invitation);
 }

@@ -89,7 +89,9 @@ class BackendRegressionTest {
         String assignmentId = read(call(get("/api/draws/{id}/my-assignment", drawId), santa, null)
                 .andExpect(status().isOk())).path("assignmentId").asText();
         String conversationId = read(call(get("/api/chats/{id}", assignmentId), santa, null)
-                .andExpect(status().isOk())).path("id").asText();
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groupId").value(groupId))
+                .andExpect(jsonPath("$.giftStatus").value("WAITING"))).path("id").asText();
         call(get("/api/chats"), receiver, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2));
         call(get("/api/chats"), stranger, null).andExpect(status().isOk())
@@ -108,14 +110,17 @@ class BackendRegressionTest {
         call(get(messageUrl), stranger, null).andExpect(status().isForbidden());
 
         JsonNode message = read(call(post(messageUrl), santa, Map.of("content", "  Привет!  "))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.senderId").value(santa.id())));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ownMessage").value(true))
+                .andExpect(jsonPath("$.senderId").doesNotExist()));
         UUID messageId = UUID.fromString(message.path("id").asText());
         assertThat(jdbc.queryForObject("select content from " + SCHEMA + ".chat_messages where id = ?",
                 String.class, messageId)).isEqualTo("Привет!");
         call(get(messageUrl), receiver, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(messageId.toString()))
                 .andExpect(jsonPath("$.content[0].content").value("Привет!"))
-                .andExpect(jsonPath("$.content[0].senderId").isEmpty());
+                .andExpect(jsonPath("$.content[0].ownMessage").value(false))
+                .andExpect(jsonPath("$.content[0].senderId").doesNotExist());
 
         NotificationDelivery messageEmail = deliveries.findAll().stream()
                 .filter(d -> d.getEventKey().equals(messageId.toString())).findFirst().orElseThrow();
@@ -137,6 +142,60 @@ class BackendRegressionTest {
     }
 
     @Test
+    void appliesExclusionsAndSharesOnlyAssignedRecipientsPreferences() throws Exception {
+        Participant owner = register();
+        Participant excluded = register();
+        Participant receiver = register();
+        Participant outsider = register();
+        String groupId = createGroup(owner, tomorrow());
+        joinGroup(groupId, owner, excluded);
+        joinGroup(groupId, owner, receiver);
+
+        var excludeFirst = Map.of("giverId", owner.id(), "receiverId", excluded.id());
+        var excludeSecond = Map.of("giverId", owner.id(), "receiverId", receiver.id());
+        call(post("/api/draws"), owner, Map.of("groupId", groupId, "exclusions", List.of(excludeFirst, excludeSecond)))
+                .andExpect(status().isConflict());
+        call(get("/api/draws/group/{groupId}", groupId), owner, null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+
+        String drawId = read(call(post("/api/draws"), owner, Map.of("groupId", groupId, "exclusions", List.of(excludeFirst)))
+                .andExpect(status().isCreated())).path("id").asText();
+        call(get("/api/draws/{id}/my-assignment", drawId), owner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.receiverId").value(receiver.id()))
+                .andExpect(jsonPath("$.groupId").value(groupId));
+
+        String preferences = "/api/wishlists/for-my-assignment/" + drawId;
+        call(get(preferences), outsider, null).andExpect(status().isForbidden());
+        call(get(preferences), owner, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.unwanted").isEmpty());
+
+        String wishlistId = read(call(post("/api/wishlists"), receiver, Map.of("groupId", groupId))
+                .andExpect(status().isCreated())).path("id").asText();
+        String url = "https://kaspi.kz/shop/p/receiver-fixture/";
+        when(products.fetchProduct(url)).thenReturn(
+                new ProductMetadata("Receiver gift", "Description", null, BigDecimal.ONE, "KZT", Marketplace.KASPI));
+        call(post("/api/wishlists/{id}/items", wishlistId), receiver, Map.of("productUrl", url))
+                .andExpect(status().isOk());
+        call(post("/api/v1/unwanted-objects"), receiver, Map.of("name", "Socks", "comment", "No wool"))
+                .andExpect(status().isCreated());
+        call(post("/api/v1/unwanted-objects"), excluded, Map.of("name", "Not the recipient"))
+                .andExpect(status().isCreated());
+
+        call(get(preferences), owner, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("Receiver gift"))
+                .andExpect(jsonPath("$.unwanted.length()").value(1))
+                .andExpect(jsonPath("$.unwanted[0].name").value("Socks"));
+        call(get(preferences), excluded, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty()).andExpect(jsonPath("$.unwanted").isEmpty());
+        call(get("/api/wishlists/{id}", wishlistId), owner, null).andExpect(status().isNotFound());
+
+        call(delete("/api/draws/{id}", drawId), owner, null).andExpect(status().isNoContent());
+        call(get(preferences), owner, null).andExpect(status().isConflict());
+    }
+
+    @Test
     void updatesUnwantedCommentAndPreservesOmittedValue() throws Exception {
         Participant owner = register();
         Participant stranger = register();
@@ -144,29 +203,24 @@ class BackendRegressionTest {
                 Map.of("name", "Кружка", "comment", "Старый комментарий"))
                 .andExpect(status().isCreated())).path("id").asText();
         String url = "/api/v1/unwanted-objects/" + id;
-        call(put(url), stranger, Map.of("name", "Чужой подарок")).andExpect(status().isNotFound());
+        call(patch(url), stranger, Map.of("name", "Чужой подарок")).andExpect(status().isNotFound());
 
         String comment = "т".repeat(1000);
-        call(put(url), owner, Map.of("name", "Новая кружка", "comment", comment))
+        call(patch(url), owner, Map.of("name", "Новая кружка", "comment", comment))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.comment").value(comment));
         call(get(url), owner, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Новая кружка"))
                 .andExpect(jsonPath("$.comment").value(comment));
-        call(put(url), owner, Map.of("name", "Термокружка")).andExpect(status().isOk())
+        call(patch(url), owner, Map.of("name", "Термокружка")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.comment").value(comment));
-        call(put(url), owner, Map.of("name", "Термокружка", "comments", "Текст из клиента"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.comment").value("Текст из клиента"));
-        Map<String, Object> clearComment = new java.util.HashMap<>();
-        clearComment.put("name", "Термокружка");
-        clearComment.put("comment", null);
-        call(put(url), owner, clearComment).andExpect(status().isOk())
-                .andExpect(jsonPath("$.comment").isEmpty());
+        call(patch(url), owner, Map.of("comment", "")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.comment").value(""));
         call(delete(url), owner, null).andExpect(status().isNoContent());
         call(get(url), owner, null).andExpect(status().isNotFound());
     }
 
     @Test
-    void returnsWishlistItemIdAndDeletesOnlyOwnersItem() throws Exception {
+    void createsUpdatesAndDeletesOnlyOwnersWishlistItem() throws Exception {
         Participant owner = register();
         Participant stranger = register();
         String groupId = createGroup(owner, tomorrow().plusDays(1));
@@ -181,6 +235,14 @@ class BackendRegressionTest {
         String url = "/api/wishlists/items/" + itemId;
 
         call(delete(url), stranger, null).andExpect(status().isNotFound());
+        String updatedUrl = "https://kaspi.kz/shop/p/updated/";
+        when(products.fetchProduct(updatedUrl)).thenReturn(
+                new ProductMetadata("Updated product", "Description", null, BigDecimal.ONE, "KZT", Marketplace.KASPI));
+        call(put(url), stranger, Map.of("productUrl", updatedUrl)).andExpect(status().isNotFound());
+        call(put(url), owner, Map.of("productUrl", updatedUrl)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(itemId))
+                .andExpect(jsonPath("$.title").value("Updated product"))
+                .andExpect(jsonPath("$.productUrl").value(updatedUrl));
         call(get("/api/wishlists/{id}", wishlistId), owner, null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(itemId));
         call(delete(url), owner, null).andExpect(status().isNoContent());
@@ -217,10 +279,30 @@ class BackendRegressionTest {
 
     private Participant register() throws Exception {
         String email = UUID.randomUUID() + "@example.test";
-        JsonNode body = read(call(post("/auth/register"), null, Map.of(
-                "firstName", "Test", "lastName", "User", "email", email, "password", "TestPassword123"))
-                .andExpect(status().isCreated()));
-        return new Participant(body.path("userId").asText(), email, body.path("accessToken").asText());
+        String password = "TestPassword123";
+        JsonNode registration = read(call(post("/auth/register"), null, Map.of(
+                "firstName", "Test", "lastName", "User", "email", email, "password", password))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.emailVerificationRequired").value(true)));
+        var credentials = Map.of("email", email, "password", password);
+        call(post("/auth/login"), null, credentials).andExpect(status().isUnauthorized());
+
+        SimpleMailMessage verification = mockingDetails(smtp).getInvocations().stream()
+                .filter(invocation -> invocation.getArguments().length == 1)
+                .map(invocation -> invocation.getArgument(0))
+                .filter(SimpleMailMessage.class::isInstance)
+                .map(SimpleMailMessage.class::cast)
+                .filter(mail -> List.of(mail.getTo()).contains(email)
+                        && mail.getSubject().contains("подтверждение почты"))
+                .findFirst().orElseThrow();
+        String code = verification.getText().strip().lines().reduce((previous, line) -> line).orElseThrow();
+        call(post("/auth/verify-email"), null, Map.of("email", email, "password", password, "token", code))
+                .andExpect(status().isNoContent());
+        JsonNode login = read(call(post("/auth/login"), null, credentials).andExpect(status().isOk()));
+        var participant = new Participant(registration.path("userId").asText(), email, login.path("token").asText());
+        call(get("/users/profile"), participant, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(participant.id()));
+        return participant;
     }
 
     private String createGroup(Participant owner, LocalDate partyDate) throws Exception {
@@ -233,6 +315,9 @@ class BackendRegressionTest {
         // Membership is established through the same endpoints a client uses.
         call(post("/api/groups/{id}/invitations/{userId}", groupId, member.id()), owner, null)
                 .andExpect(status().is2xxSuccessful());
+        call(get("/api/groups/{id}/invitations/received", groupId), member, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].groupId").value(groupId));
         call(post("/api/groups/{id}/invitations/approve", groupId), member, null)
                 .andExpect(status().is2xxSuccessful());
     }

@@ -1,4 +1,4 @@
-import { useApp } from '../context/AppContext'
+import { useApp } from '../context/useApp'
 import lightLogo from '../assets/secretnik-logo.png'
 import './Footer.css'
 

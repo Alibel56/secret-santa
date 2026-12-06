@@ -1,4 +1,4 @@
-import { useApp } from '../context/AppContext'
+import { useApp } from '../context/useApp'
 import './HowItWorks.css'
 
 function HowItWorks() {
