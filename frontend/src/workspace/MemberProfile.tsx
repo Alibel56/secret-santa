@@ -33,7 +33,7 @@ export function MemberProfile({ group, userId }: { group: Group; userId: string 
     }, [group.id, userId])
     const data = useResource(load)
     return <Panel title="Профиль участника">
-        <a className="workspace__link" href={`#/account/groups/${group.id}`}>Назад в группу «{group.name}»</a>
+        <a className="workspace__link" href={`#/account/groups/${group.id}?section=members`}>Назад в группу «{group.name}»</a>
         <ResourceState resource={data} />
         {data.value && <>
             <ProfileIdentity profile={data.value.profile} />

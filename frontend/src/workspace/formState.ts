@@ -17,6 +17,7 @@ const details = new Map([
     ['Email already exists', 'Аккаунт с этой почтой уже существует.'],
     ['Invalid or expired verification token', 'Проверьте пароль и код. Если срок кода истёк, запросите новый.'],
     ['You are already a member', 'Вы уже в этой группе.'],
+    ['Invalid invite link input', 'Вставьте ссылку целиком или скопируйте из неё токен приглашения.'],
     ['Invite link expired', 'Срок приглашения истёк. Запросите новое приглашение.'],
     ['Invite link usage limit reached', 'Лимит приглашения исчерпан. Запросите новое приглашение.'],
     ['Gift must be purchased before it can be received', 'Дождитесь, пока Санта отметит покупку подарка.'],

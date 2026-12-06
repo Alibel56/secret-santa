@@ -24,12 +24,13 @@ export function Select({ label, children, ...props }: ComponentProps<'select'> &
     </label>
 }
 
-export function Form({ children, label, onSubmit, success = 'Готово.', reset = false }: {
+export function Form({ children, label, onSubmit, success = 'Готово.', reset = false, tone = 'primary' }: {
     children?: ReactNode
     label: string
     onSubmit: (data: FormData) => Promise<void | false>
     success?: string
     reset?: boolean
+    tone?: 'primary' | 'secondary'
 }) {
     const inFlight = useRef(false)
     const [state, setState] = useState<{ pending: boolean; message?: string; error?: string }>({ pending: false })
@@ -56,7 +57,7 @@ export function Form({ children, label, onSubmit, success = 'Готово.', res
         <form className="workspace__form" onSubmit={submit} aria-busy={state.pending}>
             <fieldset disabled={state.pending}>
                 {children}
-                <Button type="submit" tone="primary">{state.pending ? 'Подождите…' : label}</Button>
+                <Button type="submit" tone={tone}>{state.pending ? 'Подождите…' : label}</Button>
             </fieldset>
             {state.error && <p role="alert">{state.error}</p>}
             {state.message && <p role="status">{state.message}</p>}

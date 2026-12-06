@@ -10,7 +10,7 @@ import { Button, Field, Form, Panel, ResourceState } from './forms'
 import { confirmAction, text, useResource } from './formState'
 import { navigate } from './route'
 import { MemberProfile, ProfileIdentity } from './MemberProfile'
-import { MyGiftLists, UnwantedGifts } from './Wishlist'
+import { MyGiftLists } from './Wishlist'
 import './Workspace.css'
 
 const routes = [
@@ -21,34 +21,31 @@ const routes = [
 ]
 
 function ProfileScreen({ profile, reload }: { profile: CurrentProfile; reload: () => void }) {
-    return <>
-        <Panel title="Мой профиль">
-            <ProfileIdentity profile={profile} />
-            <Field label="Ваш ID для приглашений" value={profile.id} readOnly onFocus={(event) => event.currentTarget.select()} />
-            <Form label="Сохранить профиль" onSubmit={async (data) => {
-                const body: Partial<Profile> = {
-                    firstName: text(data, 'firstName'),
-                    lastName: text(data, 'lastName'),
-                    avatar_url: text(data, 'avatar_url'),
-                }
-                const date = text(data, 'birthDate')
-                if (date) body.birthDate = date
-                await api.updateProfile(body)
-                reload()
-            }}>
-                <Field label="Имя" name="firstName" defaultValue={profile.firstName} required pattern=".*\S.*" maxLength={255} />
-                <Field label="Фамилия" name="lastName" defaultValue={profile.lastName} required pattern=".*\S.*" maxLength={255} />
-                <Field label="Ссылка на аватар" name="avatar_url" type="url" defaultValue={profile.avatar_url ?? ''} maxLength={255} />
-                <Field label="Дата рождения" name="birthDate" type="date" defaultValue={profile.birthDate ?? ''} required={Boolean(profile.birthDate)} />
-            </Form>
-            <Form label="Удалить профиль" onSubmit={confirmAction('Удалить аккаунт? Это действие нельзя отменить.', async () => {
-                await api.deleteProfile()
-                session.end()
-                navigate('/login')
-            })} />
-        </Panel>
-        <UnwantedGifts />
-    </>
+    return <Panel title="Мой профиль">
+        <ProfileIdentity profile={profile} />
+        <Field label="Ваш ID для приглашений" value={profile.id} readOnly onFocus={(event) => event.currentTarget.select()} />
+        <Form label="Сохранить профиль" onSubmit={async (data) => {
+            const body: Partial<Profile> = {
+                firstName: text(data, 'firstName'),
+                lastName: text(data, 'lastName'),
+                avatar_url: text(data, 'avatar_url'),
+            }
+            const date = text(data, 'birthDate')
+            if (date) body.birthDate = date
+            await api.updateProfile(body)
+            reload()
+        }}>
+            <Field label="Имя" name="firstName" defaultValue={profile.firstName} required pattern=".*\S.*" maxLength={255} />
+            <Field label="Фамилия" name="lastName" defaultValue={profile.lastName} required pattern=".*\S.*" maxLength={255} />
+            <Field label="Ссылка на аватар" name="avatar_url" type="url" defaultValue={profile.avatar_url ?? ''} maxLength={255} />
+            <Field label="Дата рождения" name="birthDate" type="date" defaultValue={profile.birthDate ?? ''} required={Boolean(profile.birthDate)} />
+        </Form>
+        <Form label="Удалить профиль" onSubmit={confirmAction('Удалить аккаунт? Это действие нельзя отменить.', async () => {
+            await api.deleteProfile()
+            session.end()
+            navigate('/login')
+        })} />
+    </Panel>
 }
 
 function Account({ path, query }: { path: string; query: URLSearchParams }) {
@@ -60,7 +57,7 @@ function Account({ path, query }: { path: string; query: URLSearchParams }) {
     const groupNames = new Map(groups.value?.map((group) => [group.id, group.name]))
 
     return <>
-        <h1>Личный кабинет</h1>
+        {(!groupId || memberId) && <h1>Личный кабинет</h1>}
         <nav className="workspace__nav" aria-label="Личный кабинет">
             {routes.map(([url, label]) => <a key={url} href={`#${url}`}
                 aria-current={path === url || (isGroupPage && url.endsWith('/groups')) ? 'page' : undefined}>{label}</a>)}
@@ -81,7 +78,7 @@ function Account({ path, query }: { path: string; query: URLSearchParams }) {
                 <ResourceState resource={groups} />
                 {activeGroup && (memberId
                     ? <MemberProfile key={memberId} group={activeGroup} userId={memberId} />
-                    : <GroupDetails key={groupId} group={activeGroup} userId={profile.value.id} changed={groups.reload} />)}
+                    : <GroupDetails key={groupId} group={activeGroup} userId={profile.value.id} changed={groups.reload} requestedSection={query.get('section')} />)}
                 {!groups.pending && !groups.error && !activeGroup && <p>Группа не найдена или недоступна.</p>}
             </>}
             {!groupId && !['/account', '/account/groups', '/account/groups/create', '/account/groups/join', '/account/profile', '/account/activity', '/account/wishlist'].includes(path) &&
@@ -93,10 +90,11 @@ function Account({ path, query }: { path: string; query: URLSearchParams }) {
 export default function Workspace({ path, query }: { path: string; query: URLSearchParams }) {
     const active = useSyncExternalStore(session.subscribe, session.active)
     const privateRoute = path === '/account' || path.startsWith('/account/')
+    const section = query.get('section')
     const initialMode = path === '/register' ? 'register' : path === '/verify' ? 'verify' : 'login'
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' })
-    }, [path])
+    }, [path, section])
 
     return <>
         <header className="header">
