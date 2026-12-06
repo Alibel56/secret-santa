@@ -36,7 +36,7 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
     public void inviteGroupMember(UUID groupId, UUID userId) {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        Group group = groupRepository.findById(groupId)
+        Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not found"));
 
         UserProfile invitedUser = userProfileRepository.findById(userId)
@@ -121,7 +121,7 @@ public class GroupInvitationServiceImpl implements GroupInvitationService {
     public GroupInvitation changeStatus(UUID groupId, InvitationStatus status) {
         UserProfile currentUser = currentUserService.getCurrentUser();
 
-        Group group = groupRepository.findById(groupId)
+        Group group = groupRepository.findByIdForUpdate(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not found"));
 
         for (GroupInvitation groupInvitation : group.getInvitations()) {

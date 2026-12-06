@@ -40,7 +40,7 @@ public class UnwantedObjectController {
         return unwantedObjectService.findById(id);
     }
 
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public UnwantedObjectReadResponse update(
             @PathVariable UUID id,
             @Valid @RequestBody UnwantedObjectUpdateRequest request

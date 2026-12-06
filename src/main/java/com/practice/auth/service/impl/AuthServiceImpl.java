@@ -8,10 +8,10 @@ import com.practice.auth.dto.request.RegisterRequest;
 import com.practice.auth.dto.response.JwtAuthenticationResponse;
 import com.practice.auth.dto.response.RegisterResponse;
 import com.practice.auth.entity.Credentials;
-import com.practice.auth.entity.Role;
 import com.practice.auth.repository.CredentialsRepository;
 import com.practice.auth.security.jwt.JwtService;
 import com.practice.auth.service.AuthUserService;
+import com.practice.auth.service.EmailVerificationService;
 import com.practice.user.entity.UserProfile;
 import com.practice.user.service.UserProfileService;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.AuthenticationException;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -30,10 +29,11 @@ public class AuthServiceImpl implements AuthUserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final CredentialsMapper credentialsMapper;
+    private final EmailVerificationService emailVerificationService;
 
     @Override
     public JwtAuthenticationResponse signIn(LoginRequest request) throws AuthenticationException {
-        Credentials credentials = findByCredentials(request);
+        Credentials credentials = requireVerified(findByCredentials(request));
         return jwtService.generateAuthToken(credentials.getEmail());
     }
 
@@ -41,12 +41,13 @@ public class AuthServiceImpl implements AuthUserService {
     public JwtAuthenticationResponse refreshToken(RefreshTokenRequest request) throws AuthenticationException {
         String refreshToken = request.refreshToken();
         if (refreshToken != null && jwtService.validateRefreshToken(refreshToken)) {
-            Credentials credentials = findByEmail(jwtService.getEmailFromToken(refreshToken));
+            Credentials credentials = requireVerified(findByEmail(jwtService.getEmailFromToken(refreshToken)));
             return jwtService.refreshBaseToken(credentials.getEmail(),  refreshToken);
         }
         throw new AuthenticationException("Invalid refresh token");
     }
 
+    @Override
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
 
@@ -71,23 +72,25 @@ public class AuthServiceImpl implements AuthUserService {
         user.setCredentials(credentials);
         credentialsRepository.save(credentials);
 
-        String token = jwtService.generateAuthToken(request.email()).token();
+        emailVerificationService.issueToken(credentials);
 
         return RegisterResponse.builder()
                 .userId(user.getId())
-                .accessToken(token)
+                .emailVerificationRequired(true)
                 .build();
     }
 
     private Credentials findByCredentials(LoginRequest request) throws AuthenticationException {
-        Optional<Credentials> optionalCredentials = credentialsRepository.findByEmail(request.email());
-        if (optionalCredentials.isPresent()){
-            Credentials credentials = optionalCredentials.get();
-            if (passwordEncoder.matches(request.password(), credentials.getPasswordHash())){
-                return credentials;
-            }
+        return credentialsRepository.findByEmail(request.email())
+                .filter(credentials -> passwordEncoder.matches(request.password(), credentials.getPasswordHash()))
+                .orElseThrow(() -> new AuthenticationException("Email or Password is not correct!"));
+    }
+
+    private Credentials requireVerified(Credentials credentials) throws AuthenticationException {
+        if (credentials.requiresEmailVerification()) {
+            throw new AuthenticationException("Email verification required");
         }
-        throw new AuthenticationException("Email or Password is not correct!");
+        return credentials;
     }
 
     private Credentials findByEmail(String email) throws AuthenticationException{

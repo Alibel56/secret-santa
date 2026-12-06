@@ -10,6 +10,8 @@ import java.util.UUID;
 
 public interface ChatService {
 
+    Page<ChatConversationReadResponse> findConversations(Pageable pageable);
+
     ChatConversationReadResponse findConversation(UUID drawAssignmentId);
 
     Page<ChatMessageReadResponse> findMessages(

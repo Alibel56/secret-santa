@@ -7,5 +7,5 @@ import java.util.UUID;
 @Builder
 public record RegisterResponse(
         UUID userId,
-        String accessToken
+        boolean emailVerificationRequired
 ) {}

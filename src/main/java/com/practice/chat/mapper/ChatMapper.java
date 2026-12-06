@@ -11,12 +11,13 @@ import org.mapstruct.Mapping;
 public interface ChatMapper {
 
     @Mapping(source = "drawAssignment.id", target = "drawAssignmentId")
+    @Mapping(source = "drawAssignment.draw.id", target = "drawId")
     ChatConversationReadResponse toConversationResponse(
             ChatConversation conversation
     );
 
-    @Mapping(source = "sender.id", target = "senderId")
+    @Mapping(source = "ownMessage", target = "ownMessage")
     ChatMessageReadResponse toMessageResponse(
-            ChatMessage message
+            ChatMessage message, boolean ownMessage
     );
 }

@@ -25,5 +25,6 @@ public interface GroupRepository extends JpaRepository<Group, UUID> {
     @Query("select distinct g from Group g left join g.members m where g.owner = :user or m.userProfile = :user")
     List<Group> findAllVisibleToUser(@Param("user") UserProfile user);
     Optional<Group> findByIdAndOwner(UUID groupId, UserProfile owner);
-    List<Group> findByPartyDate(LocalDate tomorrow);
+    @Query("select g.id from Group g where g.partyDate = :partyDate")
+    List<UUID> findIdsByPartyDate(@Param("partyDate") LocalDate partyDate);
 }

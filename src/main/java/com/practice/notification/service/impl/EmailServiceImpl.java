@@ -15,8 +15,21 @@ public class EmailServiceImpl implements EmailService {
 
     private final JavaMailSender mailSender;
 
-    @Value("${spring.mail.username}")
+    @Value("${app.notifications.from:}")
     private String from;
+
+    @Value("${spring.mail.username:}")
+    private String username;
+
+    @Override
+    public void sendVerificationEmail(String email, String token) {
+        sendEmail(email, "Secret Santa — подтверждение почты", """
+                Скопируй одноразовый токен, чтобы подтвердить почту в Secret Santa.
+                Токен действует 30 минут.
+
+                %s
+                """.formatted(token));
+    }
 
     @Override
     public void sendDrawCompletedEmail(String email) {
@@ -62,7 +75,8 @@ public class EmailServiceImpl implements EmailService {
     private void sendEmail(String to, String subject, String text) {
         SimpleMailMessage message = new SimpleMailMessage();
 
-        message.setFrom(from);
+        String sender = from.isBlank() ? username : from;
+        message.setFrom(sender.isBlank() ? "secret-santa@localhost" : sender);
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);

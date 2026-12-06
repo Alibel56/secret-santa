@@ -21,6 +21,7 @@ public interface DrawMapper {
     DrawReadResponse toReadResponse(Draw draw);
 
     @Mapping(target = "drawId", source = "draw.id")
+    @Mapping(target = "assignmentId", source = "id")
     @Mapping(target = "receiverId", source = "receiver.id")
     @Mapping(target = "receiverFirstName", source = "receiver.firstName")
     @Mapping(target = "receiverLastName", source = "receiver.lastName")

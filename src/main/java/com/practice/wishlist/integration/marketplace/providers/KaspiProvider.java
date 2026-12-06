@@ -64,7 +64,7 @@ public class KaspiProvider implements MarketplaceProvider {
 
         try {
             html = marketplaceRestClient.get()
-                    .uri(url)
+                    .uri(URI.create(url))
                     .header(
                             HttpHeaders.USER_AGENT,
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -126,20 +126,27 @@ public class KaspiProvider implements MarketplaceProvider {
                 price != null ? "KZT" : null
         );
 
-        if (title == null && imageUrl == null && price == null) {
+        if (title == null) {
             throw new RestClientException(
                     "Unable to extract product information from Kaspi"
             );
         }
 
         return new ProductMetadata(
-                title,
-                description,
-                imageUrl,
+                limitLength(title, 150),
+                limitLength(description, 1000),
+                imageUrl != null && imageUrl.length() <= 2048 ? imageUrl : null,
                 price,
                 currency,
                 Marketplace.KASPI
         );
+    }
+
+    private String limitLength(String value, int maxLength) {
+        if (value == null || value.codePointCount(0, value.length()) <= maxLength) {
+            return value;
+        }
+        return value.substring(0, value.offsetByCodePoints(0, maxLength));
     }
 
     private JsonNode findProductNode(Document document) {

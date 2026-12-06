@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -19,12 +20,15 @@ public class WishlistController {
     private final WishlistService wishlistService;
 
     @PostMapping
-    public ResponseEntity<Void> createWishlist(
+    public ResponseEntity<WishlistReadResponse> createWishlist(
             @Valid @RequestBody WishlistCreateRequest request
     ) {
-        wishlistService.createWishlist(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(wishlistService.createWishlist(request));
+    }
 
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+    @GetMapping
+    public List<WishlistReadResponse> findMyWishlists() {
+        return wishlistService.findMyWishlists();
     }
 
     @GetMapping("/{wishlistId}")

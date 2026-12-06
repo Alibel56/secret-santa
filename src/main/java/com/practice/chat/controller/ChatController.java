@@ -21,6 +21,13 @@ public class ChatController {
 
     private final ChatService chatService;
 
+    @GetMapping
+    public Page<ChatConversationReadResponse> findConversations(
+            @PageableDefault(size = 30) Pageable pageable
+    ) {
+        return chatService.findConversations(pageable);
+    }
+
     @GetMapping("/{drawAssignmentId}")
     public ChatConversationReadResponse findConversation(
             @PathVariable UUID drawAssignmentId

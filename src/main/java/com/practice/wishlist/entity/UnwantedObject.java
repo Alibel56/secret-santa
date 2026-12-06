@@ -18,6 +18,7 @@ public class UnwantedObject {
     @Column(nullable = false)
     private String name;
 
+    @Column(length = 1000)
     private String comment;
 
     @ManyToOne(fetch = FetchType.LAZY)

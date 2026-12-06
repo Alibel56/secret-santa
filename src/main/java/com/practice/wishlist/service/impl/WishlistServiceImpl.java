@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -27,7 +28,7 @@ public class WishlistServiceImpl implements WishlistService {
     private final CurrentUserService currentUserService;
 
     @Override
-    public void createWishlist(WishlistCreateRequest request) {
+    public WishlistReadResponse createWishlist(WishlistCreateRequest request) {
         UserProfile currentUser = currentUserService.getCurrentUser();
         Group group = findGroupById(currentUser, request.groupId());
 
@@ -42,10 +43,19 @@ public class WishlistServiceImpl implements WishlistService {
         currentUser.getWishlists().add(wishlist);
         group.getWishlists().add(wishlist);
 
-        wishlistRepository.save(wishlist);
+        return wishListMapper.toResponse(wishlistRepository.save(wishlist));
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<WishlistReadResponse> findMyWishlists() {
+        return wishlistRepository.findAllByUser(currentUserService.getCurrentUser()).stream()
+                .map(wishListMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public WishlistReadResponse findWishlist(UUID wishlistId) {
         UserProfile currentUser = currentUserService.getCurrentUser();
 

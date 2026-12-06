@@ -16,6 +16,8 @@ public interface CredentialsMapper {
     @Mapping(target = "passwordHash", source = "passwordHash")
     @Mapping(target = "role", constant = "USER")
     @Mapping(target = "verified", constant = "false")
+    @Mapping(target = "emailVerificationTokenHash", ignore = true)
+    @Mapping(target = "emailVerificationExpiresAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     Credentials toEntity(
             RegisterRequest request,

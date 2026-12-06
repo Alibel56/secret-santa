@@ -40,6 +40,12 @@ public class ChatConversation {
 
     private LocalDateTime updatedAt;
 
+    public void addMessage(ChatMessage message) {
+        message.setConversation(this);
+        messages.add(message);
+        updatedAt = LocalDateTime.now();
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

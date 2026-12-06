@@ -11,7 +11,7 @@ import java.util.UUID;
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, UUID> {
 
-    Page<ChatMessage> findAllByConversation_IdOrderByCreatedAtDesc(
+    Page<ChatMessage> findAllByConversation_IdOrderByCreatedAtDescIdDesc(
             UUID conversationId,
             Pageable pageable
     );

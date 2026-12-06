@@ -4,6 +4,7 @@ import com.practice.user.entity.UserProfile;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -37,8 +38,17 @@ public class Credentials {
     @Column(nullable = false)
     private boolean verified;
 
+    @Column(length = 64)
+    private String emailVerificationTokenHash;
+
+    private Instant emailVerificationExpiresAt;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    public boolean requiresEmailVerification() {
+        return !verified && emailVerificationExpiresAt != null;
+    }
 
     @PrePersist
     protected void onCreate() {

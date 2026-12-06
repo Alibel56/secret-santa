@@ -11,5 +11,6 @@ public interface GroupMemberMapper {
     @Mapping(source = "group.name", target = "groupName")
     @Mapping(source = "userProfile.firstName", target = "firstName")
     @Mapping(source = "userProfile.lastName", target = "lastName")
+    @Mapping(source = "userProfile.id", target = "userId")
     GroupMemberReadResponse toResponse(GroupMember member);
 }

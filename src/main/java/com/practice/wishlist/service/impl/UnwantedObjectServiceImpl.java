@@ -32,6 +32,7 @@ public class UnwantedObjectServiceImpl implements UnwantedObjectService {
 
         UnwantedObject unwantedObject = unwantedObjectMapper.toEntity(request);
         unwantedObject.setUser(user);
+        user.getUnwantedObjects().add(unwantedObject);
 
         return unwantedObjectMapper.toResponse(
                 unwantedObjectRepository.save(unwantedObject)
@@ -67,7 +68,7 @@ public class UnwantedObjectServiceImpl implements UnwantedObjectService {
 
         UnwantedObject unwantedObject = getUserUnwantedObject(id, user.getId());
 
-        unwantedObjectMapper.update(request, unwantedObject);
+        unwantedObjectMapper.updateEntity(request, unwantedObject);
 
         return unwantedObjectMapper.toResponse(
                 unwantedObjectRepository.save(unwantedObject)
@@ -80,7 +81,8 @@ public class UnwantedObjectServiceImpl implements UnwantedObjectService {
 
         UnwantedObject unwantedObject = getUserUnwantedObject(id, user.getId());
 
-        unwantedObjectRepository.delete(unwantedObject);
+        user.getUnwantedObjects().removeIf(candidate -> unwantedObject.getId().equals(candidate.getId()));
+        unwantedObject.setUser(null);
     }
 
     private UnwantedObject getUserUnwantedObject(UUID id, UUID userId) {

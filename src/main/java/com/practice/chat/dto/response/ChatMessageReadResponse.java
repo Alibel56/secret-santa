@@ -12,7 +12,7 @@ public class ChatMessageReadResponse {
 
     private UUID id;
 
-    private UUID senderId;
+    private boolean ownMessage;
 
     private String content;
 

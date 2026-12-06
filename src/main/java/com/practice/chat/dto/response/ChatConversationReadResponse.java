@@ -14,6 +14,8 @@ public class ChatConversationReadResponse {
 
     private UUID drawAssignmentId;
 
+    private UUID drawId;
+
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

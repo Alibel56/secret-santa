@@ -13,9 +13,7 @@ import com.practice.chat.service.ChatService;
 import com.practice.common.exception.ResourceNotFoundException;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
-import com.practice.notification.event.NewChatMessageEvent;
-import org.springframework.context.ApplicationEventPublisher;
-import jakarta.persistence.EntityNotFoundException;
+import com.practice.notification.service.NotificationQueue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -23,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -36,7 +33,14 @@ public class ChatServiceImpl implements ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatMapper chatMapper;
     private final CurrentUserService currentUserService;
-    private final ApplicationEventPublisher eventPublisher;
+    private final NotificationQueue notificationQueue;
+
+    @Override
+    public Page<ChatConversationReadResponse> findConversations(Pageable pageable) {
+        UUID userId = currentUserService.getCurrentUser().getId();
+        return chatConversationRepository.findForParticipant(userId, pageable)
+                .map(chatMapper::toConversationResponse);
+    }
 
     @Override
     public ChatConversationReadResponse findConversation(UUID drawAssignmentId) {
@@ -67,11 +71,11 @@ public class ChatServiceImpl implements ChatService {
         checkAccess(conversation, currentUser);
 
         return chatMessageRepository
-                .findAllByConversation_IdOrderByCreatedAtDesc(
+                .findAllByConversation_IdOrderByCreatedAtDescIdDesc(
                         conversationId,
                         pageable
                 )
-                .map(chatMapper::toMessageResponse);
+                .map(message -> chatMapper.toMessageResponse(message, currentUser.getId().equals(message.getSender().getId())));
     }
 
     @Override
@@ -88,23 +92,20 @@ public class ChatServiceImpl implements ChatService {
         checkAccess(conversation, currentUser);
 
         ChatMessage message = ChatMessage.builder()
-                .conversation(conversation)
                 .sender(currentUser)
                 .content(request.getContent().trim())
                 .build();
 
+        conversation.addMessage(message);
         ChatMessage savedMessage = chatMessageRepository.save(message);
 
-        conversation.setUpdatedAt(LocalDateTime.now());
+        var assignment = conversation.getDrawAssignment();
+        UserProfile recipient = assignment.getGiver().getId().equals(currentUser.getId())
+                ? assignment.getReceiver()
+                : assignment.getGiver();
+        notificationQueue.enqueueChatMessage(assignment.getDraw().getGroup(), recipient, savedMessage.getId());
 
-        UserProfile recipient = conversation.getDrawAssignment().getGiver().getId().equals(currentUser.getId())
-                ? conversation.getDrawAssignment().getReceiver()
-                : conversation.getDrawAssignment().getGiver();
-        if (recipient.getCredentials() != null && recipient.getCredentials().getEmail() != null) {
-            eventPublisher.publishEvent(new NewChatMessageEvent(recipient.getCredentials().getEmail()));
-        }
-
-        return chatMapper.toMessageResponse(savedMessage);
+        return chatMapper.toMessageResponse(savedMessage, true);
     }
 
     private ChatConversation findConversationById(UUID conversationId) {

@@ -3,6 +3,9 @@ package com.practice.auth.controller;
 import com.practice.auth.dto.request.LoginRequest;
 import com.practice.auth.dto.request.RefreshTokenRequest;
 import com.practice.auth.dto.request.RegisterRequest;
+import com.practice.auth.dto.request.ResendEmailVerificationRequest;
+import com.practice.auth.dto.request.VerifyEmailRequest;
+import com.practice.auth.service.EmailVerificationService;
 import com.practice.auth.dto.response.JwtAuthenticationResponse;
 import com.practice.auth.dto.response.RegisterResponse;
 import jakarta.validation.Valid;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import com.practice.auth.service.AuthUserService;
 
 
@@ -22,6 +26,7 @@ import com.practice.auth.service.AuthUserService;
 public class AuthController{
 
     private final AuthUserService authService;
+    private final EmailVerificationService emailVerificationService;
 
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(
@@ -33,6 +38,18 @@ public class AuthController{
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @PostMapping("/verify-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyEmail(@RequestBody @Valid VerifyEmailRequest request) {
+        emailVerificationService.verify(request);
+    }
+
+    @PostMapping("/resend-verification")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void resendVerification(@RequestBody @Valid ResendEmailVerificationRequest request) {
+        emailVerificationService.resend(request.email());
     }
 
     @PostMapping("/login")

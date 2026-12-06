@@ -22,9 +22,7 @@ import com.practice.group.entity.Group;
 import com.practice.group.repository.GroupRepository;
 import com.practice.user.entity.UserProfile;
 import com.practice.auth.service.impl.CurrentUserService;
-import com.practice.notification.event.DrawCompletedEvent;
-import org.springframework.context.ApplicationEventPublisher;
-import jakarta.persistence.EntityNotFoundException;
+import com.practice.notification.service.NotificationQueue;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -52,7 +50,7 @@ public class DrawServiceImpl implements DrawService {
     private final DrawMapper drawMapper;
 
     private final ChatConversationRepository chatConversationRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final NotificationQueue notificationQueue;
 
     @Override
     public DrawReadResponse createDraw(DrawCreateRequest request) {
@@ -132,10 +130,8 @@ public class DrawServiceImpl implements DrawService {
 
         chatConversationRepository.saveAll(conversations);
 
-        participants.stream()
-                .filter(user -> user.getCredentials() != null && user.getCredentials().getEmail() != null)
-                .forEach(user -> eventPublisher.publishEvent(
-                        new DrawCompletedEvent(user.getCredentials().getEmail())));
+        participants.forEach(user ->
+                notificationQueue.enqueueDrawCompleted(group, user, savedDraw.getId()));
 
         return drawMapper.toReadResponse(savedDraw);
     }

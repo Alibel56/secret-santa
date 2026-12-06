@@ -86,6 +86,7 @@ public class WishlistItemServiceImpl implements WishlistItemService {
                 .filter(candidate -> candidate.getId().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Wishlist item not found"));
-        wishlistItemRepository.delete(item);
+        item.getWishlist().getItems().removeIf(candidate -> id.equals(candidate.getId()));
+        item.setWishlist(null);
     }
 }
